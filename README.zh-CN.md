@@ -1,5 +1,5 @@
 ### README.zh-CN.md
-```markdown
+markdown
 # Modern C++ 时钟管理器
 
 🌐 [English](README.md) | [中文](README.zh-CN.md)
@@ -29,3 +29,4 @@
 ```bash
 g++ main.cpp time.cpp -o clock -std=c++20
 ./clock
+```
