@@ -107,6 +107,77 @@ void Time::deleteAllClock() {
     std::cout << "已清空全部时钟\n";
 }
 
+void Time::to12HourClock(std::string_view clockName)
+{
+    std::string name{clockName};
+    auto it = m_clocks24.find(name);
+    if (it == m_clocks24.end())
+    {
+        std::cout << std::format("提示：不存在24小时制时钟【{}】，无法转换\n", name);
+        return;
+    }
+    auto src = it->second;
+    Clock12 dst{};
+    dst.minute = src.minute;
+    dst.second = src.second;
+    if (src.hour == 0)
+    {
+        dst.hour = 12;
+        dst.is_PM = false;
+    }
+    else if (src.hour == 12)
+    {
+        dst.hour = 12;
+        dst.is_PM = true;
+    }
+    else if (src.hour > 12)
+    {
+        dst.hour = src.hour - 12;
+        dst.is_PM = true;
+    }
+    else
+    {
+        dst.hour = src.hour;
+        dst.is_PM = false;
+    }
+    m_clocks24.erase(it);
+    m_clocks12.insert_or_assign(name, dst);
+    const auto period = dst.is_PM ? "PM" : "AM";
+    std::cout << std::format("转换成功：【{}】已转为12H制式 {:02d}:{:02d}:{:02d} {}\n", name, dst.hour, dst.minute, dst.second, period);
+}
+
+void Time::to24HourClock(std::string_view clockName)
+{
+    std::string name{clockName};
+    auto it = m_clocks12.find(name);
+    if (it == m_clocks12.end())
+    {
+        std::cout << std::format("提示：不存在12小时制时钟【{}】，无法转换\n", name);
+        return;
+    }
+    auto src = it->second;
+    Clock24 dst{};
+    dst.minute = src.minute;
+    dst.second = src.second;
+    if (!src.is_PM)
+    {
+        if (src.hour == 12)
+            dst.hour = 0;
+        else
+            dst.hour = src.hour;
+    }
+    else
+    {
+        if (src.hour == 12)
+            dst.hour = 12;
+        else
+            dst.hour = src.hour + 12;
+    }
+    m_clocks12.erase(it);
+    m_clocks24.insert_or_assign(name, dst);
+    std::cout << std::format("转换成功：【{}】已转为24H制式 {:02d}:{:02d}:{:02d}\n", name, dst.hour, dst.minute, dst.second);
+}
+
 void Time::help() {
     std::cout << R"(
 ===== 时钟管理帮助 =====
@@ -114,6 +185,8 @@ create24HourClock(时钟名)        创建24小时制时钟
 create12HourClock(时钟名)        创建12小时制时钟
 setTimeTo24Hour(时钟名,时,分,秒) 设置24h时间，时范围0~23
 setTimeTo12Hour(时钟名,is_PM,时,分,秒) 设置12h时间，时1~12，is_PM=true为下午
+to12HourClock(时钟名)            将24h时钟转为12h时钟
+to24HourClock(时钟名)            将12h时钟转为24h时钟
 outputNowTime(时钟名)            输出指定时钟
 deleteClock(时钟名)              删除单个时钟
 deleteAllClock()                 删除全部时钟

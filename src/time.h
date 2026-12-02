@@ -6,29 +6,32 @@
 #include <unordered_map>
 
 class Time {
-    public:
-        void create24HourClock(std::string clockName);
-        void create12HourClock(std::string clockName);
-        void setTimeTo24Hour(std::string clockName, int hour, int minute, int second);
-        void setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minute, int second);
-        void outputNowTime(std::string_view clockName) const;
-        void deleteClock(std::string_view clockName);
-        void deleteAllClock();
-        void help();
-    private:
-        struct Clock24 {
-            int hour{0};
-            int minute{0};
-            int second{0};
-        };
-        struct Clock12 {
-            int hour{0};
-            int minute{0};
-            int second{0};
-            bool is_PM{false};
-        };
-        std::unordered_map<std::string, Clock24> m_clocks24;
-        std::unordered_map<std::string, Clock12> m_clocks12;
+public:
+    void create24HourClock(std::string clockName);
+    void create12HourClock(std::string clockName);
+    void setTimeTo24Hour(std::string clockName, int hour, int minute, int second);
+    void setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minute, int second);
+    void outputNowTime(std::string_view clockName) const;
+    void deleteClock(std::string_view clockName);
+    void deleteAllClock();
+    void help();
+    void to12HourClock(std::string_view clockName);
+    void to24HourClock(std::string_view clockName);
+
+private:
+    struct Clock24 {
+        int hour{0};
+        int minute{0};
+        int second{0};
+    };
+    struct Clock12 {
+        int hour{0};
+        int minute{0};
+        int second{0};
+        bool is_PM{false};
+    };
+    std::unordered_map<std::string, Clock24> m_clocks24;
+    std::unordered_map<std::string, Clock12> m_clocks12;
 };
 
 #endif

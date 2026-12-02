@@ -27,3 +27,4 @@ Compile with a C++20 compliant compiler.
 ```bash
 g++ main.cpp time.cpp -o clock -std=c++20
 ./clock
+```
