@@ -4,6 +4,8 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <chrono>
+#include <thread>
 
 class Time {
 public:
@@ -17,6 +19,7 @@ public:
     void help();
     void to12HourClock(std::string_view clockName);
     void to24HourClock(std::string_view clockName);
+    void sleepSeconds(double sec);
 
 private:
     struct Clock24 {
@@ -32,6 +35,10 @@ private:
     };
     std::unordered_map<std::string, Clock24> m_clocks24;
     std::unordered_map<std::string, Clock12> m_clocks12;
+
+    using ClockDuration = std::chrono::duration<double>;
+    using ClockTimePoint = std::chrono::steady_clock::time_point;
+    bool m_timerSystemReady = false;
 };
 
 #endif

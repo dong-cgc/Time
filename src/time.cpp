@@ -190,7 +190,18 @@ to24HourClock(时钟名)            将12h时钟转为24h时钟
 outputNowTime(时钟名)            输出指定时钟
 deleteClock(时钟名)              删除单个时钟
 deleteAllClock()                 删除全部时钟
+sleepSeconds(秒数)               休眠程序指定秒（支持小数，如 2.5 休眠2.5秒）
 help()                           打印本帮助
 ========================
 )";
+}
+
+void Time::sleepSeconds(double sec)
+{
+    if (sec < 0)
+    {
+        std::cout << "提示：休眠时长不能为负数！\n";
+        return;
+    }
+    std::this_thread::sleep_for(std::chrono::duration<double>(sec));
 }
