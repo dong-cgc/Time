@@ -21,6 +21,14 @@ public:
     void to24HourClock(std::string_view clockName);
     void sleepSeconds(double sec);
 
+    void createTimer(std::string timerName);
+    void startTimer(std::string_view timerName);
+    void stopTimer(std::string_view timerName);
+    void resetTimer(std::string_view timerName);
+    void deleteTimer(std::string_view timerName);
+    double timerElapsedSeconds(std::string_view timerName) const;
+    bool timerReached(std::string_view timerName, double seconds) const;
+
 private:
     struct Clock24 {
         int hour{0};
@@ -33,8 +41,15 @@ private:
         int second{0};
         bool is_PM{false};
     };
+    struct Timer {
+        std::chrono::steady_clock::time_point startTime{};
+        std::chrono::duration<double> elapsedBefore{0.0};
+        bool running{false};
+    };
+
     std::unordered_map<std::string, Clock24> m_clocks24;
     std::unordered_map<std::string, Clock12> m_clocks12;
+    std::unordered_map<std::string, Timer> m_timers;
 
     using ClockDuration = std::chrono::duration<double>;
     using ClockTimePoint = std::chrono::steady_clock::time_point;

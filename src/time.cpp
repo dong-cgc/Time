@@ -190,18 +190,120 @@ to24HourClock(时钟名)            将12h时钟转为24h时钟
 outputNowTime(时钟名)            输出指定时钟
 deleteClock(时钟名)              删除单个时钟
 deleteAllClock()                 删除全部时钟
-sleepSeconds(秒数)               休眠程序指定秒（支持小数，如 2.5 休眠2.5秒）
+sleepSeconds(秒数)               休眠程序指定秒
+createTimer(计时器名)            创建独立计时器（与时钟互相解耦）
+startTimer(计时器名)             开始或继续计时
+stopTimer(计时器名)              暂停计时
+resetTimer(计时器名)             清零计时器
+timerElapsedSeconds(计时器名)    获取已经过秒数
+timerReached(计时器名,秒数)      判断是否达到指定秒数
+deleteTimer(计时器名)            删除计时器
 help()                           打印本帮助
 ========================
 )";
 }
 
-void Time::sleepSeconds(double sec)
-{
+void Time::sleepSeconds(double sec) {
     if (sec < 0)
     {
         std::cout << "提示：休眠时长不能为负数！\n";
         return;
     }
     std::this_thread::sleep_for(std::chrono::duration<double>(sec));
+}
+
+void Time::createTimer(std::string timerName) {
+    if (m_timers.contains(timerName))
+    {
+        std::cout << std::format("提示：计时器【{}】已经存在！\n", timerName);
+        return;
+    }
+    m_timers.emplace(timerName, Timer{});
+    std::cout << std::format("成功创建独立计时器【{}】\n", timerName);
+}
+
+void Time::startTimer(std::string_view timerName) {
+    std::string name{timerName};
+    auto it = m_timers.find(name);
+    if (it == m_timers.end())
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        return;
+    }
+    if (it->second.running)
+    {
+        std::cout << std::format("提示：计时器【{}】已经在运行\n", name);
+        return;
+    }
+    it->second.startTime = std::chrono::steady_clock::now();
+    it->second.running = true;
+    std::cout << std::format("计时器【{}】已开始\n", name);
+}
+
+void Time::stopTimer(std::string_view timerName) {
+    std::string name{timerName};
+    auto it = m_timers.find(name);
+    if (it == m_timers.end())
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        return;
+    }
+    if (!it->second.running)
+    {
+        std::cout << std::format("提示：计时器【{}】未运行\n", name);
+        return;
+    }
+    it->second.elapsedBefore += std::chrono::steady_clock::now() - it->second.startTime;
+    it->second.running = false;
+    std::cout << std::format("计时器【{}】已暂停\n", name);
+}
+
+void Time::resetTimer(std::string_view timerName) {
+    std::string name{timerName};
+    auto it = m_timers.find(name);
+    if (it == m_timers.end())
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        return;
+    }
+    it->second.elapsedBefore = ClockDuration::zero();
+    it->second.running = false;
+    it->second.startTime = ClockTimePoint{};
+    std::cout << std::format("计时器【{}】已重置\n", name);
+}
+
+void Time::deleteTimer(std::string_view timerName) {
+    std::string name{timerName};
+    if (m_timers.erase(name))
+    {
+        std::cout << std::format("成功删除计时器【{}】\n", name);
+    }
+    else
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+    }
+}
+
+double Time::timerElapsedSeconds(std::string_view timerName) const {
+    std::string name{timerName};
+    auto it = m_timers.find(name);
+    if (it == m_timers.end())
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        return -1.0;
+    }
+    if (!it->second.running)
+    {
+        return it->second.elapsedBefore.count();
+    }
+    ClockDuration total = it->second.elapsedBefore + (std::chrono::steady_clock::now() - it->second.startTime);
+    return total.count();
+}
+
+bool Time::timerReached(std::string_view timerName, double seconds) const {
+    if (seconds < 0)
+    {
+        return false;
+    }
+    return timerElapsedSeconds(timerName) >= seconds;
 }
