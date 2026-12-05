@@ -28,6 +28,7 @@ public:
     void deleteTimer(std::string_view timerName);
     double timerElapsedSeconds(std::string_view timerName) const;
     bool timerReached(std::string_view timerName, double seconds) const;
+    bool timerExists(std::string_view timerName) const;
 
 private:
     struct Clock24 {

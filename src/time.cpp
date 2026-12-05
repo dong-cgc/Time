@@ -197,13 +197,15 @@ stopTimer(计时器名)              暂停计时
 resetTimer(计时器名)             清零计时器
 timerElapsedSeconds(计时器名)    获取已经过秒数
 timerReached(计时器名,秒数)      判断是否达到指定秒数
+timerExists(计时器名)            判断计时器是否存在
 deleteTimer(计时器名)            删除计时器
 help()                           打印本帮助
 ========================
 )";
 }
 
-void Time::sleepSeconds(double sec) {
+void Time::sleepSeconds(double sec)
+{
     if (sec < 0)
     {
         std::cout << "提示：休眠时长不能为负数！\n";
@@ -212,7 +214,8 @@ void Time::sleepSeconds(double sec) {
     std::this_thread::sleep_for(std::chrono::duration<double>(sec));
 }
 
-void Time::createTimer(std::string timerName) {
+void Time::createTimer(std::string timerName)
+{
     if (m_timers.contains(timerName))
     {
         std::cout << std::format("提示：计时器【{}】已经存在！\n", timerName);
@@ -222,7 +225,8 @@ void Time::createTimer(std::string timerName) {
     std::cout << std::format("成功创建独立计时器【{}】\n", timerName);
 }
 
-void Time::startTimer(std::string_view timerName) {
+void Time::startTimer(std::string_view timerName)
+{
     std::string name{timerName};
     auto it = m_timers.find(name);
     if (it == m_timers.end())
@@ -240,7 +244,8 @@ void Time::startTimer(std::string_view timerName) {
     std::cout << std::format("计时器【{}】已开始\n", name);
 }
 
-void Time::stopTimer(std::string_view timerName) {
+void Time::stopTimer(std::string_view timerName)
+{
     std::string name{timerName};
     auto it = m_timers.find(name);
     if (it == m_timers.end())
@@ -258,7 +263,8 @@ void Time::stopTimer(std::string_view timerName) {
     std::cout << std::format("计时器【{}】已暂停\n", name);
 }
 
-void Time::resetTimer(std::string_view timerName) {
+void Time::resetTimer(std::string_view timerName)
+{
     std::string name{timerName};
     auto it = m_timers.find(name);
     if (it == m_timers.end())
@@ -272,7 +278,8 @@ void Time::resetTimer(std::string_view timerName) {
     std::cout << std::format("计时器【{}】已重置\n", name);
 }
 
-void Time::deleteTimer(std::string_view timerName) {
+void Time::deleteTimer(std::string_view timerName)
+{
     std::string name{timerName};
     if (m_timers.erase(name))
     {
@@ -284,7 +291,8 @@ void Time::deleteTimer(std::string_view timerName) {
     }
 }
 
-double Time::timerElapsedSeconds(std::string_view timerName) const {
+double Time::timerElapsedSeconds(std::string_view timerName) const
+{
     std::string name{timerName};
     auto it = m_timers.find(name);
     if (it == m_timers.end())
@@ -300,10 +308,33 @@ double Time::timerElapsedSeconds(std::string_view timerName) const {
     return total.count();
 }
 
-bool Time::timerReached(std::string_view timerName, double seconds) const {
+bool Time::timerReached(std::string_view timerName, double seconds) const
+{
     if (seconds < 0)
     {
         return false;
     }
-    return timerElapsedSeconds(timerName) >= seconds;
+    std::string name{timerName};
+    auto it = m_timers.find(name);
+    if (it == m_timers.end())
+    {
+        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        return false;
+    }
+    double elapsed;
+    if (!it->second.running)
+    {
+        elapsed = it->second.elapsedBefore.count();
+    }
+    else
+    {
+        elapsed = (it->second.elapsedBefore + (std::chrono::steady_clock::now() - it->second.startTime)).count();
+    }
+    return elapsed >= seconds;
+}
+
+bool Time::timerExists(std::string_view timerName) const
+{
+    std::string name{timerName};
+    return m_timers.contains(name);
 }
