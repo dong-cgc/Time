@@ -5,28 +5,28 @@
 void Time::create24HourClock(std::string clockName) {
     if (m_clocks24.contains(clockName) || m_clocks12.contains(clockName))
     {
-        std::cout << std::format("提示：时钟【{}】已经存在！\n", clockName);
+        std::cout << std::format("提示：时钟 {} 已经存在！\n", clockName);
         return;
     }
+    std::cout << std::format("成功创建24小时制时钟 {}\n", clockName);
     m_clocks24.insert_or_assign(std::move(clockName), Clock24{});
-    std::cout << std::format("成功创建24小时制时钟【{}】 (Clock and Timer namespaces are separate)\n", clockName);
 }
 
 void Time::create12HourClock(std::string clockName) {
     if (m_clocks24.contains(clockName) || m_clocks12.contains(clockName))
     {
-        std::cout << std::format("提示：时钟【{}】已经存在！\n", clockName);
+        std::cout << std::format("提示：时钟 {} 已经存在！\n", clockName);
         return;
     }
+    std::cout << std::format("成功创建12小时制时钟 {}\n", clockName);
     m_clocks12.insert_or_assign(std::move(clockName), Clock12{});
-    std::cout << std::format("成功创建12小时制时钟【{}】 (Clock and Timer namespaces are separate)\n", clockName);
 }
 
 void Time::setTimeTo24Hour(std::string clockName, int hour, int minute, int second) {
     auto it = m_clocks24.find(clockName);
     if (it == m_clocks24.end())
     {
-        std::cout << std::format("提示：找不到24小时制时钟【{}】\n", clockName);
+        std::cout << std::format("提示：找不到24小时制时钟 {} \n", clockName);
         return;
     }
 
@@ -40,14 +40,14 @@ void Time::setTimeTo24Hour(std::string clockName, int hour, int minute, int seco
     clk.hour = hour;
     clk.minute = minute;
     clk.second = second;
-    std::cout << std::format("【{}】已设置24h时间：{:02d}:{:02d}:{:02d}\n", clockName, hour, minute, second);
+    std::cout << std::format(" {} 已设置24h时间：{:02d}:{:02d}:{:02d}\n", clockName, hour, minute, second);
 }
 
 void Time::setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minute, int second) {
     auto it = m_clocks12.find(clockName);
     if (it == m_clocks12.end())
     {
-        std::cout << std::format("提示：找不到12小时制时钟【{}】\n", clockName);
+        std::cout << std::format("提示：找不到12小时制时钟 {} \n", clockName);
         return;
     }
 
@@ -64,7 +64,7 @@ void Time::setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minu
     clk.is_PM = is_PM;
 
     const auto period = is_PM ? "PM" : "AM";
-    std::cout << std::format("【{}】已设置12h时间：{:02d}:{:02d}:{:02d} {}\n", clockName, hour, minute, second, period);
+    std::cout << std::format(" {} 已设置12h时间：{:02d}:{:02d}:{:02d} {}\n", clockName, hour, minute, second, period);
 }
 
 void Time::outputNowTime(std::string_view clockName) const {
@@ -72,17 +72,17 @@ void Time::outputNowTime(std::string_view clockName) const {
     if (const auto it24 = m_clocks24.find(name); it24 != m_clocks24.end())
     {
         const auto& clk = it24->second;
-        std::cout << std::format("【{}】 24H制式：{:02d}:{:02d}:{:02d}\n", name, clk.hour, clk.minute, clk.second);
+        std::cout << std::format(" {}  24H制式：{:02d}:{:02d}:{:02d}\n", name, clk.hour, clk.minute, clk.second);
         return;
     }
     if (const auto it12 = m_clocks12.find(name); it12 != m_clocks12.end())
     {
         const auto& clk = it12->second;
         const auto period = clk.is_PM ? "PM" : "AM";
-        std::cout << std::format("【{}】 12H制式：{:02d}:{:02d}:{:02d} {}\n", name, clk.hour, clk.minute, clk.second, period);
+        std::cout << std::format(" {}  12H制式：{:02d}:{:02d}:{:02d} {}\n", name, clk.hour, clk.minute, clk.second, period);
         return;
     }
-    std::cout << std::format("提示：找不到时钟【{}】\n", name);
+    std::cout << std::format("提示：找不到时钟 {} \n", name);
 }
 
 void Time::deleteClock(std::string_view clockName) {
@@ -93,11 +93,11 @@ void Time::deleteClock(std::string_view clockName) {
 
     if (erased)
     {
-        std::cout << std::format("成功删除时钟【{}】\n", name);
+        std::cout << std::format("成功删除时钟 {} \n", name);
     }
     else
     {
-        std::cout << std::format("提示：找不到时钟【{}】\n", name);
+        std::cout << std::format("提示：找不到时钟 {} \n", name);
     }
 }
 
@@ -113,7 +113,7 @@ void Time::to12HourClock(std::string_view clockName)
     auto it = m_clocks24.find(name);
     if (it == m_clocks24.end())
     {
-        std::cout << std::format("提示：不存在24小时制时钟【{}】，无法转换\n", name);
+        std::cout << std::format("提示：不存在24小时制时钟 {}，无法转换\n", name);
         return;
     }
     auto src = it->second;
@@ -143,7 +143,7 @@ void Time::to12HourClock(std::string_view clockName)
     m_clocks24.erase(it);
     m_clocks12.insert_or_assign(name, dst);
     const auto period = dst.is_PM ? "PM" : "AM";
-    std::cout << std::format("转换成功：【{}】已转为12H制式 {:02d}:{:02d}:{:02d} {}\n", name, dst.hour, dst.minute, dst.second, period);
+    std::cout << std::format("转换成功： {} 已转为12H制式 {:02d}:{:02d}:{:02d} {}\n", name, dst.hour, dst.minute, dst.second, period);
 }
 
 void Time::to24HourClock(std::string_view clockName)
@@ -152,7 +152,7 @@ void Time::to24HourClock(std::string_view clockName)
     auto it = m_clocks12.find(name);
     if (it == m_clocks12.end())
     {
-        std::cout << std::format("提示：不存在12小时制时钟【{}】，无法转换\n", name);
+        std::cout << std::format("提示：不存在12小时制时钟 {}，无法转换\n", name);
         return;
     }
     auto src = it->second;
@@ -175,7 +175,7 @@ void Time::to24HourClock(std::string_view clockName)
     }
     m_clocks12.erase(it);
     m_clocks24.insert_or_assign(name, dst);
-    std::cout << std::format("转换成功：【{}】已转为24H制式 {:02d}:{:02d}:{:02d}\n", name, dst.hour, dst.minute, dst.second);
+    std::cout << std::format("转换成功： {} 已转为24H制式 {:02d}:{:02d}:{:02d}\n", name, dst.hour, dst.minute, dst.second);
 }
 
 void Time::help() {
@@ -219,11 +219,11 @@ void Time::createTimer(std::string timerName)
 {
     if (m_timers.contains(timerName))
     {
-        std::cout << std::format("提示：计时器【{}】已经存在！\n", timerName);
+        std::cout << std::format("提示：计时器 {} 已经存在！\n", timerName);
         return;
     }
-    m_timers.emplace(timerName, Timer{});
-    std::cout << std::format("成功创建独立计时器【{}】\n", timerName);
+    std::cout << std::format("成功创建独立计时器 {}\n", timerName);
+    m_timers.emplace(std::move(timerName), Timer{});
 }
 
 void Time::startTimer(std::string_view timerName)
@@ -232,17 +232,17 @@ void Time::startTimer(std::string_view timerName)
     auto it = m_timers.find(name);
     if (it == m_timers.end())
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
         return;
     }
     if (it->second.running)
     {
-        std::cout << std::format("提示：计时器【{}】已经在运行\n", name);
+        std::cout << std::format("提示：计时器 {} 已经在运行\n", name);
         return;
     }
     it->second.startTime = std::chrono::steady_clock::now();
     it->second.running = true;
-    std::cout << std::format("计时器【{}】已开始\n", name);
+    std::cout << std::format("计时器 {} 已开始\n", name);
 }
 
 void Time::stopTimer(std::string_view timerName)
@@ -251,17 +251,17 @@ void Time::stopTimer(std::string_view timerName)
     auto it = m_timers.find(name);
     if (it == m_timers.end())
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
         return;
     }
     if (!it->second.running)
     {
-        std::cout << std::format("提示：计时器【{}】未运行\n", name);
+        std::cout << std::format("提示：计时器 {} 未运行\n", name);
         return;
     }
     it->second.elapsedBefore += std::chrono::steady_clock::now() - it->second.startTime;
     it->second.running = false;
-    std::cout << std::format("计时器【{}】已暂停\n", name);
+    std::cout << std::format("计时器 {} 已暂停\n", name);
 }
 
 void Time::resetTimer(std::string_view timerName)
@@ -270,13 +270,13 @@ void Time::resetTimer(std::string_view timerName)
     auto it = m_timers.find(name);
     if (it == m_timers.end())
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
         return;
     }
     it->second.elapsedBefore = ClockDuration::zero();
     it->second.running = false;
     it->second.startTime = ClockTimePoint{};
-    std::cout << std::format("计时器【{}】已重置\n", name);
+    std::cout << std::format("计时器 {} 已重置\n", name);
 }
 
 void Time::deleteTimer(std::string_view timerName)
@@ -284,11 +284,11 @@ void Time::deleteTimer(std::string_view timerName)
     std::string name{timerName};
     if (m_timers.erase(name))
     {
-        std::cout << std::format("成功删除计时器【{}】\n", name);
+        std::cout << std::format("成功删除计时器 {} \n", name);
     }
     else
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
     }
 }
 
@@ -298,7 +298,7 @@ double Time::timerElapsedSeconds(std::string_view timerName) const
     auto it = m_timers.find(name);
     if (it == m_timers.end())
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
         return -1.0;
     }
     if (!it->second.running)
@@ -319,7 +319,7 @@ bool Time::timerReached(std::string_view timerName, double seconds) const
     auto it = m_timers.find(name);
     if (it == m_timers.end())
     {
-        std::cout << std::format("提示：找不到计时器【{}】\n", name);
+        std::cout << std::format("提示：找不到计时器 {} \n", name);
         return false;
     }
     double elapsed;
