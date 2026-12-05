@@ -9,7 +9,7 @@ void Time::create24HourClock(std::string clockName) {
         return;
     }
     m_clocks24.insert_or_assign(std::move(clockName), Clock24{});
-    std::cout << std::format("成功创建24小时制时钟【{}】\n", clockName);
+    std::cout << std::format("成功创建24小时制时钟【{}】 (Clock and Timer namespaces are separate)\n", clockName);
 }
 
 void Time::create12HourClock(std::string clockName) {
@@ -19,7 +19,7 @@ void Time::create12HourClock(std::string clockName) {
         return;
     }
     m_clocks12.insert_or_assign(std::move(clockName), Clock12{});
-    std::cout << std::format("成功创建12小时制时钟【{}】\n", clockName);
+    std::cout << std::format("成功创建12小时制时钟【{}】 (Clock and Timer namespaces are separate)\n", clockName);
 }
 
 void Time::setTimeTo24Hour(std::string clockName, int hour, int minute, int second) {
@@ -188,6 +188,7 @@ setTimeTo12Hour(时钟名,is_PM,时,分,秒) 设置12h时间，时1~12，is_PM=t
 to12HourClock(时钟名)            将24h时钟转为12h时钟
 to24HourClock(时钟名)            将12h时钟转为24h时钟
 outputNowTime(时钟名)            输出指定时钟
+clockExists(时钟名)              判断时钟是否存在
 deleteClock(时钟名)              删除单个时钟
 deleteAllClock()                 删除全部时钟
 sleepSeconds(秒数)               休眠程序指定秒
@@ -337,4 +338,10 @@ bool Time::timerExists(std::string_view timerName) const
 {
     std::string name{timerName};
     return m_timers.contains(name);
+}
+
+bool Time::clockExists(std::string_view clockName) const
+{
+    std::string name{clockName};
+    return m_clocks24.contains(name) || m_clocks12.contains(name);
 }

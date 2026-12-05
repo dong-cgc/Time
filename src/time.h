@@ -29,6 +29,7 @@ public:
     double timerElapsedSeconds(std::string_view timerName) const;
     bool timerReached(std::string_view timerName, double seconds) const;
     bool timerExists(std::string_view timerName) const;
+    bool clockExists(std::string_view clockName) const;
 
 private:
     struct Clock24 {
