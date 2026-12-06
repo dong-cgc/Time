@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
+## [v1.4.1](https://github.com/dong-cgc/Time/releases/tag/v1.4.1) - 2026-12-06
+
+### Fixed
+- **Public header renamed**: `src/time.h` → `src/time_lib.h`. The old name shadowed the C standard library `time.h`, so any translation unit that included `<ctime>`, `<chrono>` or `<thread>` together with the library header failed to compile with `error: 'clock' has not been declared in '::'`.
+- README examples, project layout and include snippets now use the new header name.
+- README testing section now describes both suites as assertion-based (non-zero exit code on failure), matching the code.
+
 ## [v1.4.0] - 2026-12-06
 
 ### Added
