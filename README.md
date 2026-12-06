@@ -4,8 +4,8 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.3.4-orange)](https://github.com/dong-cgc/Time/releases)
-[![Status](https://img.shields.io/badge/status-not%20stable-red)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Status](https://img.shields.io/badge/status-%20stable-blue)](https://github.com/dong-cgc/Time/releases)
 
 A lightweight, dependency-free C++20 library for managing **12-hour / 24-hour clocks** and an **independent stopwatch-style timer**. It validates input, prints clear warnings on misuse instead of throwing, and ships with a built-in help menu.
 

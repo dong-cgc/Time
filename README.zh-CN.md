@@ -4,8 +4,8 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.3.4-orange)](https://github.com/dong-cgc/Time/releases)
-[![Status](https://img.shields.io/badge/status-not%20stable-red)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Status](https://img.shields.io/badge/status-%20stable-blue)](https://github.com/dong-cgc/Time/releases)
 
 一个轻量、零第三方依赖的 C++20 库，用于管理 **12 小时制 / 24 小时制时钟**以及独立的**秒表式计时器**。库会对输入进行校验，在误用输入时打印清晰的警告而不是抛异常，并内置帮助菜单。
 
