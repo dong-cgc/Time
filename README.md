@@ -26,9 +26,8 @@ A lightweight, dependency-free C++20 library for managing **12-hour / 24-hour cl
 
 | Version | Status |
 | --- | --- |
-| `v1.3.4` (current) | Patch release, **not marked stable** |
-| Timer module (since `v1.3.0`) | **Beta** |
-| `v1.4.0` (planned) | Target: the first **stable** release |
+| Timer module (since `v1.3.0`) | **Release** |
+| `v1.4.0` (current) | Feature release, the first **stable** release |
 
 The public API is backward compatible across `v1.3.0` – `v1.3.4`.
 
