@@ -1,0 +1,125 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+> **Stability note:** `v1.4.0` is planned as the first **stable** release.
+> All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration
+> releases, and the timer subsystem introduced in `v1.3.0` is still marked
+> **beta**.
+
+## [Unreleased]
+
+### Planned for v1.4.0 (target: first stable release)
+- Final stability hardening and full regression test suite (good-path + bad-path).
+- Empty-name input validation.
+- Documentation and example cleanup.
+
+## [v1.3.4] - 2026-12-06
+
+> Documentation update only, NOT STABLE
+- Add CHANGELOG.md to repository
+- Rewrite and synchronize README.md (English) and README.zh-CN.md (Chinese)
+- Add repository topics for GitHub discoverability
+- Refine repository short description on GitHub About panel
+- No source code / API changes, fully compatible with v1.3.0 ~ v1.3.3
+
+## [v1.3.3] - 2026-12-05
+
+### Fixed
+- Removed all `【】` bracket symbols from console output; names are now separated by plain spaces.
+- Removed the redundant English remark appended to the clock creation message.
+- Fixed an empty-name printing bug in `create24HourClock`, `create12HourClock` and `createTimer`: the name was printed after `std::move` transferred the string, so the log showed an empty name. The name is now printed before the move.
+- Preserved all original output whitespace.
+
+### Notes
+- No API or core logic changes; fully backward compatible with `v1.3.0` – `v1.3.2`.
+- Good-path and bad-path test suites both passed.
+
+## [v1.3.2] - 2026-12-05
+
+### Added
+- `clockExists(std::string_view clockName) const` to check whether a clock is registered, paired with `timerExists()`.
+
+### Changed
+- Improved the duplicate-name collision hint for clock creation.
+- Updated the built-in `help()` menu to list the existence-check APIs.
+
+### Notes
+- No new functional features; fully backward compatible with `v1.3.0` / `v1.3.1`.
+- Clock and Timer subsystems remain fully decoupled.
+
+## [v1.3.1] - 2026-12-05
+
+### Added
+- `timerExists(std::string_view timerName) const` to check whether a timer is registered.
+
+### Fixed
+- Resolved the ambiguity of `-1.0` returned by `timerElapsedSeconds()` for a missing timer: callers can now distinguish "timer does not exist" from "timer elapsed zero seconds" via `timerExists()`.
+
+### Notes
+- No breaking changes; all existing APIs remain unchanged.
+- Clock and Timer subsystems remain fully decoupled.
+
+## [v1.3.0] - 2026-12-05
+
+### Added
+- Independent, decoupled **beta timer module** with its own namespace, separate from clocks:
+  - `createTimer(std::string timerName)`
+  - `startTimer(std::string_view timerName)`
+  - `stopTimer(std::string_view timerName)`
+  - `resetTimer(std::string_view timerName)`
+  - `deleteTimer(std::string_view timerName)`
+  - `timerElapsedSeconds(std::string_view timerName) const`
+  - `timerReached(std::string_view timerName, double seconds) const`
+- Timer state is backed by `std::chrono::steady_clock` and supports start / pause / resume / reset.
+
+### Notes
+- Timer and Clock are stored in separate containers and do not share names.
+- The timer module is **beta** in this release.
+
+## [v1.2.0] - 2026-12-03
+
+### Added
+- `sleepSeconds(double sec)` to pause the program for a given number of seconds.
+
+### Changed
+- Prepared the internal architecture for the timer module and future auto-clock tick support (timer system state member introduced).
+
+## [v1.1.0] - 2026-12-02
+
+### Added
+- `to12HourClock(std::string_view clockName)` to convert a 24-hour clock to a 12-hour clock.
+- `to24HourClock(std::string_view clockName)` to convert a 12-hour clock to a 24-hour clock.
+- Correct AM/PM handling, including the `00:xx` and `12:xx` boundary cases.
+
+## [v1.0.1] - 2026-12-01
+
+### Changed
+- Restructured the project: moved `time.h` and `time.cpp` into the `src/` directory.
+
+### Notes
+- No public API changes; this is a layout-only refactor.
+
+## [v1.0.0] - 2026-12-01
+
+### Added
+- Initial modern C++20 clock manager implementation.
+- 24-hour clock: `create24HourClock`, `setTimeTo24Hour`.
+- 12-hour clock: `create12HourClock`, `setTimeTo12Hour` (with AM/PM flag).
+- `outputNowTime` to print a clock in its current format.
+- `deleteClock` and `deleteAllClock` for clock removal.
+- `help()` to print the built-in command reference.
+- Separate storage for 24-hour and 12-hour clocks.
+
+[Unreleased]: https://github.com/dong-cgc/Time/compare/v1.3.3...HEAD
+[v1.3.3]: https://github.com/dong-cgc/Time/compare/v1.3.2...v1.3.3
+[v1.3.2]: https://github.com/dong-cgc/Time/compare/v1.3.1...v1.3.2
+[v1.3.1]: https://github.com/dong-cgc/Time/compare/v1.3.0...v1.3.1
+[v1.3.0]: https://github.com/dong-cgc/Time/compare/v1.2.0...v1.3.0
+[v1.2.0]: https://github.com/dong-cgc/Time/compare/v1.1.0...v1.2.0
+[v1.1.0]: https://github.com/dong-cgc/Time/compare/v1.0.1...v1.1.0
+[v1.0.1]: https://github.com/dong-cgc/Time/compare/v1.0.0...v1.0.1
+[v1.0.0]: https://github.com/dong-cgc/Time/releases/tag/v1.0.0
