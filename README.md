@@ -5,47 +5,78 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
 [![Version](https://img.shields.io/badge/version-v1.4.0-orange)](https://github.com/dong-cgc/Time/releases)
-[![Status](https://img.shields.io/badge/status-%20stable-blue)](https://github.com/dong-cgc/Time/releases)
+[![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
+[![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
-A lightweight, dependency-free C++20 library for managing **12-hour / 24-hour clocks** and an **independent stopwatch-style timer**. It validates input, prints clear warnings on misuse instead of throwing, and ships with a built-in help menu.
+A lightweight, dependency-free C++20 library that manages **named 12-hour / 24-hour clocks** together with an **independent, callback-free timer**. Bad input never throws or crashes: the library prints a clear warning and returns safely.
 
-> **Note:** The library's console messages are currently written in **Chinese**, while the API names, identifiers and documentation are in English.
+> **Language note:** API names and documentation are in English; the built-in console messages are currently in **Chinese**.
+
+## Why This Library
+
+Most time utilities in C++ take one of two shapes: stopwatch helpers that measure a block of code, or scheduled-task frameworks driven by callbacks and background threads. This library is deliberately neither.
+
+- **You poll, you don't get called back.** Call `timerReached(name, seconds)` from your own main loop. No threads, no callback registration, no hidden state machines.
+- **Clocks and timers are managed by name.** Create, address, convert and delete objects by string name instead of keeping pointers or handles around.
+- **Two time systems, kept apart.** 12-hour and 24-hour clocks live in separate containers and never collide.
+- **Predictable failure.** A wrong name or an out-of-range time produces a printed warning; it never becomes an exception or undefined behavior.
+
+Good fit: game loops, embedded-style polling code, simulations, teaching demos, and small single-threaded utilities.
+
+Not a fit: cron-style scheduling, background timers that must fire while your program blocks, timezone-aware calendar math (tzdata is intentionally unsupported), or multi-threaded time management (planned for v1.5.0).
 
 ## Features
 
-- **Dual clock systems** — 24-hour and 12-hour clocks are stored in separate containers, with globally unique names across both systems.
-- **Format conversion** — convert a clock between 12h and 24h with correct AM/PM boundary handling (`00:xx` / `12:xx`).
-- **Independent timer module** — a decoupled stopwatch backed by `std::chrono::steady_clock`: start / resume / pause / reset, read elapsed seconds, and check a threshold.
-- **`sleepSeconds()` helper** — portable sleep with negative-value guard.
-- **Defensive by design** — invalid time values, duplicate names and missing objects print a warning and return safely; the program never crashes on bad input.
-- **Zero third-party dependencies** — only the C++20 standard library (`<chrono>`, `<thread>`, `<format>`, `<unordered_map>`, ...).
-- **Built-in `help()`** — print the full command reference at runtime.
-- Good-path and bad-path test suites both passed on **v1.3.3**.
+- **Dual clock systems** — separate storage for 24-hour and 12-hour clocks; names are unique across both.
+- **Format conversion** — `to12HourClock()` / `to24HourClock()` with correct AM/PM boundary handling at `00:xx` and `12:xx`.
+- **Independent timer module** — start / pause / resume / reset, read elapsed seconds, and test a threshold; backed by `std::chrono::steady_clock`.
+- **Input validation everywhere** — empty names, duplicate names, out-of-range time values and missing objects are all rejected with a prompt.
+- **`sleepSeconds()` helper** — portable sleep with a negative-value guard.
+- **Zero third-party dependencies** — standard library only (`<chrono>`, `<thread>`, `<format>`, `<unordered_map>`).
+- **CMake ready** — build the static library and both test programs with one command.
+- **Two regression suites in-repo** — `tests/good_test.cpp` (normal paths) and `tests/bad_test.cpp` (abuse paths).
 
 ## Version Status
 
 | Version | Status |
 | --- | --- |
-| Timer module (since `v1.3.0`) | **Release** |
-| `v1.4.0` (current) | Feature release, the first **stable** release |
+| `v1.4.0` (current) | **First stable release**, API frozen |
+| Timer module | Stable (was beta in `v1.3.0` – `v1.3.3`) |
+| `v1.5.0` | Planned: optional multi-thread scheduler |
 
-The public API is backward compatible across `v1.3.0` – `v1.3.4`.
+Public API is backward compatible across `v1.3.0` – `v1.4.0`. Breaking changes are not expected after `v1.4.0`.
 
 ## Requirements
 
-- A C++20 compiler with `<format>` support, for example GCC 13+, Clang 16+ or MSVC 2022 (17.6+).
-- No external libraries or package manager required.
+- A C++20 compiler with `<format>` support: GCC 13+, Clang 16+, or MSVC 2022 (17.6+).
+- CMake 3.16+ (only if you use the provided build files).
+- No external libraries, no package manager.
 
 ## Installation
 
-Copy `src/time.h` and `src/time.cpp` into your project, or compile them together with your `main.cpp`.
+### Option A — CMake (recommended)
+
+```bash
+git clone https://github.com/dong-cgc/Time.git
+```
+
+Then, in your own `CMakeLists.txt`:
+
+```cmake
+add_subdirectory(Time)
+target_link_libraries(your_target PRIVATE time_lib)
+```
+
+The include directory is exported as `PUBLIC`, so `#include "time.h"` works without extra flags.
+
+### Option B — Copy the sources
+
+Copy `src/time.h` and `src/time.cpp` into your project and compile them alongside your code:
 
 ```bash
 g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
 ./demo
 ```
-
-If `time.h` is already on your include path, the `-Isrc` flag can be omitted.
 
 ## Quick Start
 
@@ -100,16 +131,16 @@ elapsed: 2.00012 s
 | `setTimeTo24Hour(name, hour, minute, second)` | Set a 24h time (`hour` 0–23, minute/second 0–59). |
 | `setTimeTo12Hour(name, isPM, hour, minute, second)` | Set a 12h time (`hour` 1–12; `isPM = true` means PM). |
 | `outputNowTime(name) const` | Print the clock in its current format. |
-| `to12HourClock(name)` | Convert a 24h clock to 12h (the stored type is replaced). |
-| `to24HourClock(name)` | Convert a 12h clock to 24h (the stored type is replaced). |
+| `to12HourClock(name)` | Convert a 24h clock to 12h; the stored type is replaced. |
+| `to24HourClock(name)` | Convert a 12h clock to 24h; the stored type is replaced. |
 | `clockExists(name) const` | Check whether a clock with this name exists (24h or 12h). |
 | `deleteClock(name)` | Delete one clock. |
-| `deleteAllClock()` | Delete **all clocks** (timers are not affected). |
+| `deleteAllClock()` | Delete **all clocks** (timers are untouched). |
 | `help()` | Print the built-in command reference. |
 
 ### Timer Management
 
-The timer subsystem is fully decoupled from clocks and uses its own namespace. A clock and a timer may share the same name.
+The timer subsystem is fully decoupled from clocks and uses its own namespace, so a clock and a timer may share a name.
 
 | Method | Description |
 | --- | --- |
@@ -117,8 +148,8 @@ The timer subsystem is fully decoupled from clocks and uses its own namespace. A
 | `startTimer(name)` | Start or resume the timer. |
 | `stopTimer(name)` | Pause the timer and accumulate elapsed time. |
 | `resetTimer(name)` | Reset elapsed time to zero and stop the timer. |
-| `timerElapsedSeconds(name) const` | Return elapsed seconds (`double`); a running timer keeps counting. |
-| `timerReached(name, seconds) const` | Return `true` if elapsed time is `>= seconds`. |
+| `timerElapsedSeconds(name) const` | Return elapsed seconds as `double`; a running timer keeps counting. |
+| `timerReached(name, seconds) const` | Return `true` when elapsed time is `>= seconds`. |
 | `timerExists(name) const` | Check whether a timer with this name exists. |
 | `deleteTimer(name)` | Delete one timer. |
 
@@ -130,21 +161,22 @@ The timer subsystem is fully decoupled from clocks and uses its own namespace. A
 
 ## Error Handling & Return Conventions
 
-Invalid usage never throws or crashes; the library prints a Chinese warning and returns safely.
+Invalid usage never throws and never crashes. The library prints a Chinese warning and returns safely.
 
 | Bad input | Behavior |
 | --- | --- |
-| `sleepSeconds(-1.0)` | Prints a warning and does not sleep. |
+| Empty name passed to any `create*` call | Prints a warning; nothing is created. |
 | Duplicate clock / timer name | Prints an "already exists" warning; the existing object is kept. |
 | Out-of-range time (e.g. hour `24`, minute `60`) | Prints an "invalid time" warning; the value is rejected. |
 | Operation on a missing clock / timer | Prints a "not found" warning and returns. |
 | `timerElapsedSeconds()` on a missing timer | Prints a warning and returns `-1.0`. |
 | `timerReached(name, negativeThreshold)` | Returns `false` without a warning. |
 | `timerReached()` on a missing timer | Prints a warning and returns `false`. |
+| `sleepSeconds(negative)` | Prints a warning and does not sleep. |
 | Repeated `startTimer()` on a running timer | Prints an "already running" warning. |
 | Repeated `stopTimer()` on a stopped timer | Prints a "not running" warning. |
 
-Use `clockExists()` / `timerExists()` to distinguish "object missing" from a valid zero value.
+Use `clockExists()` / `timerExists()` to tell "object missing" apart from a legitimate zero value.
 
 ## Project Structure
 
@@ -153,29 +185,50 @@ Time/
 ├── src/
 │   ├── time.h
 │   └── time.cpp
+├── tests/
+│   ├── good_test.cpp
+│   └── bad_test.cpp
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── CMakeLists.txt
+├── CHANGELOG.md
 ├── LICENSE
 ├── README.md
 └── README.zh-CN.md
 ```
 
-## Testing
+## Building & Testing
 
-Two suites were verified on `v1.3.3`:
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
 
-- **Good-path suite** — clock creation, time setting, 12h/24h conversion, output, timer start / pause / resume / reset, elapsed reading, threshold check, sleep and deletion.
-- **Bad-path suite** — negative sleep, duplicate names, out-of-range time, operations on missing objects, repeated start/stop, negative threshold and missing-timer queries.
+./build/good_test
+./build/bad_test
+```
 
-Both suites completed without crashes, hangs or unexpected state corruption. A formal `tests/` directory with reproducible harnesses is planned for `v1.4.0`.
+To skip the test programs and build only the library:
+
+```bash
+cmake -S . -B build -DBUILD_TESTS=OFF
+```
+
+### What the two suites cover
+
+- **`good_test`** — normal paths: clock creation, time setting, 12h/24h conversion, output, timer start / pause / resume / reset, elapsed reading, threshold checks, sleep and deletion.
+- **`bad_test`** — abuse paths: negative sleep, empty and duplicate names, out-of-range time, operations on missing objects, repeated start/stop, negative thresholds, missing-timer queries.
+
+Both are scenario scripts: they print each case and the library's response, so you can read them as an expected-output walkthrough. They are exercised in CI on every push.
 
 ## Roadmap
 
-- **v1.4.0 (planned first stable)**
-  - Empty-name input validation.
-  - Ship reproducible good-path and bad-path test suites with the repository.
-  - Documentation and example cleanup.
-- The timer module remains **Beta** until the stable hardening pass is complete.
-- **v1.5.0** plans to add multithreading, dynamically managing clocks and timers based on your device's time. **tzdata support is not planned.**
+- `v1.4.0` — **shipped**: empty-name validation, CMake support, in-repo regression suites, timer marked stable.
+- `v1.5.0` — planned: an **optional** multi-thread scheduler that manages clocks and timers dynamically against local time. The existing single-threaded polling API stays as-is; the scheduler will be added on top, not replace it. Timezone database (tzdata) support is intentionally out of scope.
+- Between releases: a quiet observation period, with fixes only if real issues are reported.
 
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 dong-cgc.
+
+> （注：部分内容由豆包 AI 生成）
