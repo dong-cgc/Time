@@ -70,7 +70,7 @@ target_link_libraries(your_target PRIVATE time_lib)
 
 ### 方式 B —— 直接拷贝源码
 
-把 `src/time.h` 与 `src/time.cpp` 复制进你的工程，与自己的代码一起编译：
+把 `src/time_lib.h` 与 `src/time.cpp` 复制进你的工程，与自己的代码一起编译：
 
 ```bash
 g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
@@ -80,7 +80,7 @@ g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
 ## 快速开始
 
 ```cpp
-#include "time.h"
+#include "time_lib.h"
 #include <iostream>
 
 int main() {
@@ -182,7 +182,7 @@ elapsed: 2.00012 s
 ```text
 Time/
 ├── src/
-│   ├── time.h
+│   ├── time_lib.h
 │   └── time.cpp
 ├── tests/
 │   ├── good_test.cpp
@@ -229,5 +229,3 @@ cmake -S . -B build -DBUILD_TESTS=OFF
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 发布，Copyright (c) 2026 dong-cgc。
-
-> （注：部分内容由豆包 AI 生成）

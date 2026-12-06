@@ -71,7 +71,7 @@ The include directory is exported as `PUBLIC`, so `#include "time.h"` works with
 
 ### Option B — Copy the sources
 
-Copy `src/time.h` and `src/time.cpp` into your project and compile them alongside your code:
+Copy `src/time_lib.h` and `src/time.cpp` into your project and compile them alongside your code:
 
 ```bash
 g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
@@ -81,7 +81,7 @@ g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
 ## Quick Start
 
 ```cpp
-#include "time.h"
+#include "time_lib.h"
 #include <iostream>
 
 int main() {
@@ -183,7 +183,7 @@ Use `clockExists()` / `timerExists()` to tell "object missing" apart from a legi
 ```text
 Time/
 ├── src/
-│   ├── time.h
+│   ├── time_lib.h
 │   └── time.cpp
 ├── tests/
 │   ├── good_test.cpp
@@ -230,5 +230,3 @@ Both are scenario scripts: they print each case and the library's response, so y
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 dong-cgc.
-
-> （注：部分内容由豆包 AI 生成）
