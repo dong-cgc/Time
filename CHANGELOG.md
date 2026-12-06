@@ -5,17 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> **Stability note:** `v1.4.0` is planned as the first **stable** release.
-> All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration
-> releases, and the timer subsystem introduced in `v1.3.0` is still marked
-> **beta**.
+> **Stability note:** `v1.4.0` is the first **stable** release.
+> All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
+> Starting from v1.4.0, all public APIs are frozen and considered stable.
 
-## [Unreleased]
+## [v1.4.0] - 2026-12-06
 
-### Planned for v1.4.0 (target: first stable release)
-- Final stability hardening and full regression test suite (good-path + bad-path).
-- Empty-name input validation.
-- Documentation and example cleanup.
+### Added
+- Empty-name validation for `create24HourClock`, `create12HourClock` and `createTimer`; empty names will be rejected with a prompt.
+- CMake build system support, C++20 enforced.
+- `tests/` directory containing good-path and bad-path regression test suites, tracked in version control.
+
+### Changed
+- Timer subsystem is no longer beta; it is stable now.
+- Full regression testing (good + bad) required before any future release.
+
+### Notes
+- **No breaking API changes**, fully backward compatible with v1.3.x.
+- This is the baseline stable release. New feature work (multi-thread scheduler) will begin after a period of observation.
 
 ## [v1.3.4] - 2026-12-06
 
@@ -66,7 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v1.3.0] - 2026-12-05
 
 ### Added
-- Independent, decoupled **beta timer module** with its own namespace, separate from clocks:
+- Independent, decoupled timer module with its own storage, separate from clocks:
   - `createTimer(std::string timerName)`
   - `startTimer(std::string_view timerName)`
   - `stopTimer(std::string_view timerName)`
@@ -78,7 +85,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notes
 - Timer and Clock are stored in separate containers and do not share names.
-- The timer module is **beta** in this release.
 
 ## [v1.2.0] - 2026-12-03
 
@@ -114,7 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `help()` to print the built-in command reference.
 - Separate storage for 24-hour and 12-hour clocks.
 
-[Unreleased]: https://github.com/dong-cgc/Time/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/dong-cgc/Time/compare/v1.4.0...HEAD
+[v1.4.0]: https://github.com/dong-cgc/Time/compare/v1.3.3...v1.4.0
 [v1.3.3]: https://github.com/dong-cgc/Time/compare/v1.3.2...v1.3.3
 [v1.3.2]: https://github.com/dong-cgc/Time/compare/v1.3.1...v1.3.2
 [v1.3.1]: https://github.com/dong-cgc/Time/compare/v1.3.0...v1.3.1

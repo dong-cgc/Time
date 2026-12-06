@@ -3,6 +3,11 @@
 #include <format>
 
 void Time::create24HourClock(std::string clockName) {
+    if (clockName.empty())
+    {
+        std::cout << "提示：时钟名称不能为空，创建失败！\n";
+        return;
+    }
     if (m_clocks24.contains(clockName) || m_clocks12.contains(clockName))
     {
         std::cout << std::format("提示：时钟 {} 已经存在！\n", clockName);
@@ -13,6 +18,11 @@ void Time::create24HourClock(std::string clockName) {
 }
 
 void Time::create12HourClock(std::string clockName) {
+    if (clockName.empty())
+    {
+        std::cout << "提示：时钟名称不能为空，创建失败！\n";
+        return;
+    }
     if (m_clocks24.contains(clockName) || m_clocks12.contains(clockName))
     {
         std::cout << std::format("提示：时钟 {} 已经存在！\n", clockName);
@@ -217,6 +227,11 @@ void Time::sleepSeconds(double sec)
 
 void Time::createTimer(std::string timerName)
 {
+    if (timerName.empty())
+    {
+        std::cout << "提示：计时器名称不能为空，创建失败！\n";
+        return;
+    }
     if (m_timers.contains(timerName))
     {
         std::cout << std::format("提示：计时器 {} 已经存在！\n", timerName);
