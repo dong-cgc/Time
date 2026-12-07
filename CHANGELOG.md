@@ -9,12 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
-## [v1.4.1](https://github.com/dong-cgc/Time/releases/tag/v1.4.1) - 2026-12-06
+## [v1.4.1] - 2026-12-06
 
 ### Fixed
 - **Public header renamed**: `src/time.h` → `src/time_lib.h`. The old name shadowed the C standard library `time.h`, so any translation unit that included `<ctime>`, `<chrono>` or `<thread>` together with the library header failed to compile with `error: 'clock' has not been declared in '::'`.
 - README examples, project layout and include snippets now use the new header name.
 - README testing section now describes both suites as assertion-based (non-zero exit code on failure), matching the code.
+
+### Changed
+- CI added: GCC 14 / Clang 18 matrix on ubuntu-24.04, both regression suites run on every push.
 
 ## [v1.4.0] - 2026-12-06
 
@@ -127,13 +130,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `help()` to print the built-in command reference.
 - Separate storage for 24-hour and 12-hour clocks.
 
-[Unreleased]: https://github.com/dong-cgc/Time/compare/v1.4.0...HEAD
-[v1.4.0]: https://github.com/dong-cgc/Time/compare/v1.3.3...v1.4.0
-[v1.3.3]: https://github.com/dong-cgc/Time/compare/v1.3.2...v1.3.3
-[v1.3.2]: https://github.com/dong-cgc/Time/compare/v1.3.1...v1.3.2
-[v1.3.1]: https://github.com/dong-cgc/Time/compare/v1.3.0...v1.3.1
-[v1.3.0]: https://github.com/dong-cgc/Time/compare/v1.2.0...v1.3.0
-[v1.2.0]: https://github.com/dong-cgc/Time/compare/v1.1.0...v1.2.0
-[v1.1.0]: https://github.com/dong-cgc/Time/compare/v1.0.1...v1.1.0
-[v1.0.1]: https://github.com/dong-cgc/Time/compare/v1.0.0...v1.0.1
+[v1.4.1]: https://github.com/dong-cgc/Time/releases/tag/v1.4.1
+[v1.4.0]: https://github.com/dong-cgc/Time/releases/tag/v1.4.0
+[v1.3.3]: https://github.com/dong-cgc/Time/releases/tag/v1.3.3
+[v1.3.2]: https://github.com/dong-cgc/Time/releases/tag/v1.3.2
+[v1.3.1]: https://github.com/dong-cgc/Time/releases/tag/v1.3.1
+[v1.3.0]: https://github.com/dong-cgc/Time/releases/tag/v1.3.0
+[v1.2.0]: https://github.com/dong-cgc/Time/releases/tag/v1.2.0
+[v1.1.0]: https://github.com/dong-cgc/Time/releases/tag/v1.1.0
+[v1.0.1]: https://github.com/dong-cgc/Time/releases/tag/v1.0.1
 [v1.0.0]: https://github.com/dong-cgc/Time/releases/tag/v1.0.0

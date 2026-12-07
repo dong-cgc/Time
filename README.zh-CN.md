@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.4.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.1-orange)](https://github.com/dong-cgc/Time/releases)
 [![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
@@ -39,11 +39,13 @@ C++ 里的时间工具大多只有两种形态：一种是测量某段代码耗�
 
 | 版本 | 状态 |
 | --- | --- |
-| `v1.4.0`（当前） | **首个 stable 版本**，API 已冻结 |
+| `v1.4.1`（当前） | **补丁版**：头文件改名为 `time_lib.h`，CI 已接入 |
+| `v1.4.0` | 首个 stable 版本，API 已冻结 |
 | 计时器模块 | 已稳定（`v1.3.0` – `v1.3.3` 期间为 beta） |
 | `v1.5.0` | 计划：可选的多线程调度器 |
 
-`v1.3.0` – `v1.4.0` 之间公共 API 向后兼容。`v1.4.0` 之后不预期出现破坏性变更。
+`v1.3.0` – `v1.4.1` 之间公共 API 向后兼容。`v1.4.0` 之后不预期出现破坏性变更。
+`v1.4.1` 中对集成方唯一可见的变化是头文件名：用 `#include "time_lib.h"`，不再用 `time.h`。
 
 ## 环境要求
 
@@ -66,7 +68,7 @@ add_subdirectory(Time)
 target_link_libraries(your_target PRIVATE time_lib)
 ```
 
-头文件目录已设为 `PUBLIC`，因此 `#include "time.h"` 无需额外编译参数。
+头文件目录已设为 `PUBLIC`，因此 `#include "time_lib.h"` 无需额外编译参数。
 
 ### 方式 B —— 直接拷贝源码
 
@@ -218,14 +220,17 @@ cmake -S . -B build -DBUILD_TESTS=OFF
 - **`good_test`** —— 正常路径：时钟创建、时间设置、12h/24h 转换、输出、计时器开始 / 暂停 / 继续 / 重置、已过时间读取、阈值判断、休眠与删除。
 - **`bad_test`** —— 误用路径：负数休眠、空名称与重名、时间越界、操作不存在对象、重复开始 / 暂停、负数阈值、查询不存在的计时器。
 
-两者都是场景式脚本：逐条打印用例与库的实际响应，可以直接当作“预期输出”走读。每次 push 都会在 CI 中执行。
+两套用例都是断言式：每条打印 `[ OK ]` 或 `[FAIL]`，只要有失败，进程就以非零码退出，CI 直接变红，不需要人工读输出判断。每次 push 都会在 GCC 14 与 Clang 18 上各跑一遍。
 
 ## 路线图
 
 - `v1.4.0` —— **已发布**：空名称校验、CMake 支持、内置回归用例、计时器转为 stable。
+- `v1.4.1` —— **已发布**：头文件改名为 `time_lib.h`（原名会遮蔽 C 标准库的 `time.h`），CI 在 GCC 14 / Clang 18 上全部通过。
 - `v1.5.0` —— 计划：一个**可选**的多线程调度器，依据本地时间动态管理时钟与计时器。现有单线程轮询 API 保持原样，调度器是叠加在上层，而不是替换它。时区数据库（tzdata）支持有意不做。
 - 版本之间：进入静置观察期，只有在收到真实问题反馈时才做小修复。
 
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 发布，Copyright (c) 2026 dong-cgc。
+
+> （注：部分内容由豆包 AI 生成）

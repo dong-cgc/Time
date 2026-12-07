@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.4.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.1-orange)](https://github.com/dong-cgc/Time/releases)
 [![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
@@ -40,11 +40,13 @@ Not a fit: cron-style scheduling, background timers that must fire while your pr
 
 | Version | Status |
 | --- | --- |
-| `v1.4.0` (current) | **First stable release**, API frozen |
+| `v1.4.1` (current) | **Patch release**: header renamed to `time_lib.h`, CI live |
+| `v1.4.0` | First stable release, API frozen |
 | Timer module | Stable (was beta in `v1.3.0` – `v1.3.3`) |
 | `v1.5.0` | Planned: optional multi-thread scheduler |
 
-Public API is backward compatible across `v1.3.0` – `v1.4.0`. Breaking changes are not expected after `v1.4.0`.
+Public API is backward compatible across `v1.3.0` – `v1.4.1`. Breaking changes are not expected after `v1.4.0`.
+The only integrator-visible change in `v1.4.1` is the header name: `#include "time_lib.h"` instead of `time.h`.
 
 ## Requirements
 
@@ -67,7 +69,7 @@ add_subdirectory(Time)
 target_link_libraries(your_target PRIVATE time_lib)
 ```
 
-The include directory is exported as `PUBLIC`, so `#include "time.h"` works without extra flags.
+The include directory is exported as `PUBLIC`, so `#include "time_lib.h"` works without extra flags.
 
 ### Option B — Copy the sources
 
@@ -219,14 +221,17 @@ cmake -S . -B build -DBUILD_TESTS=OFF
 - **`good_test`** — normal paths: clock creation, time setting, 12h/24h conversion, output, timer start / pause / resume / reset, elapsed reading, threshold checks, sleep and deletion.
 - **`bad_test`** — abuse paths: negative sleep, empty and duplicate names, out-of-range time, operations on missing objects, repeated start/stop, negative thresholds, missing-timer queries.
 
-Both are scenario scripts: they print each case and the library's response, so you can read them as an expected-output walkthrough. They are exercised in CI on every push.
+Both suites are assertion-based: each case prints `[ OK ]` or `[FAIL]`, and the process exits non-zero if anything fails, so CI fails loudly instead of relying on someone reading the output. They run on every push against GCC 14 and Clang 18.
 
 ## Roadmap
 
 - `v1.4.0` — **shipped**: empty-name validation, CMake support, in-repo regression suites, timer marked stable.
+- `v1.4.1` — **shipped**: header renamed to `time_lib.h` (the old name shadowed the C standard `time.h`), CI live on GCC 14 / Clang 18.
 - `v1.5.0` — planned: an **optional** multi-thread scheduler that manages clocks and timers dynamically against local time. The existing single-threaded polling API stays as-is; the scheduler will be added on top, not replace it. Timezone database (tzdata) support is intentionally out of scope.
 - Between releases: a quiet observation period, with fixes only if real issues are reported.
 
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 dong-cgc.
+
+> （注：部分内容由豆包 AI 生成）
