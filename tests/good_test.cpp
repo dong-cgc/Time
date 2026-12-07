@@ -25,60 +25,60 @@ int main()
 {
     Time t;
 
-    std::cout << "==== 打印帮助 ====\n";
-    t.help();   // 纯输出，无断言，靠人眼走读
+    std::cout << "==== print help ====\n";
+    t.help();   // pure output, no assertion: read it yourself
 
-    std::cout << "\n==== 测试时钟 ====\n";
+    std::cout << "\n==== clocks ====\n";
     t.create24HourClock("c1");
-    check(t.clockExists("c1"), "c1 是否存在");
+    check(t.clockExists("c1"), "c1 exists");
 
     t.setTimeTo24Hour("c1", 14, 25, 30);
     t.outputNowTime("c1");
 
     t.to12HourClock("c1");
-    check(t.clockExists("c1"), "转换为 12h 后 c1 仍然存在");
+    check(t.clockExists("c1"), "c1 still exists after 12-hour conversion");
     t.outputNowTime("c1");
 
-    std::cout << "\n==== 测试计时器 ====\n";
+    std::cout << "\n==== timers ====\n";
     t.createTimer("t1");
-    check(t.timerExists("t1"), "t1 是否存在");
-    check(t.timerElapsedSeconds("t1") == 0.0, "新建计时器已过时间为 0");
+    check(t.timerExists("t1"), "t1 exists");
+    check(t.timerElapsedSeconds("t1") == 0.0, "new timer reports 0 elapsed");
 
     t.startTimer("t1");
-    std::cout << "等待2秒...\n";
+    std::cout << "waiting 2 seconds...\n";
     t.sleepSeconds(2.0);
 
     double s = t.timerElapsedSeconds("t1");
-    std::cout << "已过：" << s << " 秒\n";
-    check(s >= 2.0 && s < 4.0, "运行约 2 秒后已过时间落在合理区间");
+    std::cout << "elapsed: " << s << " s\n";
+    check(s >= 2.0 && s < 4.0, "elapsed after a ~2s sleep is within a sane range");
     bool reached = t.timerReached("t1", 1.5);
-    std::cout << "是否达到1.5秒：" << (reached ? "是" : "否") << "\n";
-    check(reached, "已过时间达到 1.5 秒阈值");
+    std::cout << "reached 1.5s: " << (reached ? "yes" : "no") << "\n";
+    check(reached, "elapsed passes the 1.5s threshold");
 
     t.stopTimer("t1");
     double paused = t.timerElapsedSeconds("t1");
-    std::cout << "暂停后，再等1.5秒（计时器不会涨）\n";
+    std::cout << "paused, waiting another 1.5s (elapsed must not grow)\n";
     t.sleepSeconds(1.5);
     s = t.timerElapsedSeconds("t1");
-    std::cout << "暂停后已过：" << s << " 秒\n";
-    check(s == paused, "暂停后继续等待，已过时间不增长");
+    std::cout << "elapsed while paused: " << s << " s\n";
+    check(s == paused, "elapsed does not grow while paused");
 
     t.startTimer("t1");
     t.sleepSeconds(1.0);
     s = t.timerElapsedSeconds("t1");
-    std::cout << "继续计时后：" << s << " 秒\n";
-    check(s > paused, "继续计时后已过时间继续增长");
+    std::cout << "after resume: " << s << " s\n";
+    check(s > paused, "elapsed keeps growing after resume");
 
     t.resetTimer("t1");
-    std::cout << "重置后：" << t.timerElapsedSeconds("t1") << " 秒\n";
-    check(t.timerElapsedSeconds("t1") == 0.0, "重置后已过时间归零");
-    check(t.timerExists("t1"), "重置不会删除计时器");
+    std::cout << "after reset: " << t.timerElapsedSeconds("t1") << " s\n";
+    check(t.timerElapsedSeconds("t1") == 0.0, "reset brings elapsed back to 0");
+    check(t.timerExists("t1"), "reset does not delete the timer");
 
-    std::cout << "\n==== 清理 ====\n";
+    std::cout << "\n==== cleanup ====\n";
     t.deleteTimer("t1");
     t.deleteClock("c1");
-    check(!t.clockExists("c1"), "c1 是否还存在（应为否）");
-    check(!t.timerExists("t1"), "t1 是否还存在（应为否）");
+    check(!t.clockExists("c1"), "c1 is gone");
+    check(!t.timerExists("t1"), "t1 is gone");
 
     std::cout << "\n==== RESULT: " << (gTotal - gFailed) << "/" << gTotal << " passed ====\n";
     return gFailed == 0 ? 0 : 1;

@@ -4,13 +4,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.4.1-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.2-orange)](https://github.com/dong-cgc/Time/releases)
 [![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
 一个轻量、零第三方依赖的 C++20 库，用于管理**具名的 12 小时制 / 24 小时制时钟**，以及一个**独立的、无回调的计时器**。非法输入不会抛异常、不会崩溃：库会打印清晰的警告并安全返回。
 
-> **语言说明：** API 名称与文档使用英文；库内置的控制台提示当前为**中文**。
+> **全英文输出：** API 名称、文档与所有控制台提示均为英文。
 
 ## 为什么用它
 
@@ -39,7 +39,8 @@ C++ 里的时间工具大多只有两种形态：一种是测量某段代码耗�
 
 | 版本 | 状态 |
 | --- | --- |
-| `v1.4.1`（当前） | **补丁版**：头文件改名为 `time_lib.h`，CI 已接入 |
+| `v1.4.2`（当前） | **控制台提示与 `help()` 全部改为英文**，API 未变 |
+| `v1.4.1` | 补丁版：头文件改名为 `time_lib.h`，CI 已接入 |
 | `v1.4.0` | 首个 stable 版本，API 已冻结 |
 | 计时器模块 | 已稳定（`v1.3.0` – `v1.3.3` 期间为 beta） |
 | `v1.5.0` | 计划：可选的多线程调度器 |
@@ -110,15 +111,15 @@ int main() {
 ### 运行输出示例
 
 ```text
-成功创建24小时制时钟 work
- work 已设置24h时间：14:25:30
- work  24H制式：14:25:30
-转换成功： work 已转为12H制式 02:25:30 PM
- work  12H制式：02:25:30 PM
-成功创建独立计时器 stopwatch
-计时器 stopwatch 已开始
+Created 24-hour clock 'work'.
+'work' set to 14:25:30 (24-hour).
+work (24-hour): 14:25:30
+Converted 'work' to 12-hour: 02:25:30 PM
+work (12-hour): 02:25:30 PM
+Created timer 'stopwatch'.
+Timer 'stopwatch' started.
 elapsed: 2.00012 s
-计时器 stopwatch 已暂停
+Timer 'stopwatch' paused.
 ```
 
 ## API 参考
@@ -162,7 +163,7 @@ elapsed: 2.00012 s
 
 ## 错误处理与返回约定
 
-非法用法不会抛异常、不会崩溃。库会打印中文警告并安全返回。
+非法用法不会抛异常、不会崩溃。库会打印一行 `Warning: ...` 提示并安全返回。
 
 | 错误输入 | 行为 |
 | --- | --- |
@@ -226,11 +227,10 @@ cmake -S . -B build -DBUILD_TESTS=OFF
 
 - `v1.4.0` —— **已发布**：空名称校验、CMake 支持、内置回归用例、计时器转为 stable。
 - `v1.4.1` —— **已发布**：头文件改名为 `time_lib.h`（原名会遮蔽 C 标准库的 `time.h`），CI 在 GCC 14 / Clang 18 上全部通过。
+- `v1.4.2` —— **已发布**：所有控制台提示与 `help()` 改写为英文，API 不变。
 - `v1.5.0` —— 计划：一个**可选**的多线程调度器，依据本地时间动态管理时钟与计时器。现有单线程轮询 API 保持原样，调度器是叠加在上层，而不是替换它。时区数据库（tzdata）支持有意不做。
 - 版本之间：进入静置观察期，只有在收到真实问题反馈时才做小修复。
 
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 发布，Copyright (c) 2026 dong-cgc。
-
-> （注：部分内容由豆包 AI 生成）

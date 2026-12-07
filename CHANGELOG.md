@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
+## [v1.4.2] - 2026-12-07
+
+### Changed
+- **Console output is now English-only.** All runtime messages (`Created ...`, `Warning: ...`) and the `help()` screen were rewritten from Chinese to English; the library no longer prints Chinese anywhere.
+- `help()` reformatted for an English reader: English parameter names plus one-line descriptions.
+- Test suites: case descriptions, section labels and log text translated to English, so CI logs are readable for every contributor.
+- README files: sample output, language note and error-handling section updated to match the English messages.
+
+### Notes
+- **No API changes**: the class, all functions, signatures and behaviour are untouched. Only the printed text changed.
+- Anyone matching on the exact console strings should update their expectations.
+
 ## [v1.4.1] - 2026-12-06
 
 ### Fixed

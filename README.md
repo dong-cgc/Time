@@ -4,13 +4,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.4.1-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v1.4.2-orange)](https://github.com/dong-cgc/Time/releases)
 [![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
 A lightweight, dependency-free C++20 library that manages **named 12-hour / 24-hour clocks** together with an **independent, callback-free timer**. Bad input never throws or crashes: the library prints a clear warning and returns safely.
 
-> **Language note:** API names and documentation are in English; the built-in console messages are currently in **Chinese**.
+> **English only:** API names, documentation and every console message are in English.
 
 ## Why This Library
 
@@ -40,7 +40,8 @@ Not a fit: cron-style scheduling, background timers that must fire while your pr
 
 | Version | Status |
 | --- | --- |
-| `v1.4.1` (current) | **Patch release**: header renamed to `time_lib.h`, CI live |
+| `v1.4.2` (current) | **English-only console output and help text**, API unchanged |
+| `v1.4.1` | Patch release: header renamed to `time_lib.h`, CI live |
 | `v1.4.0` | First stable release, API frozen |
 | Timer module | Stable (was beta in `v1.3.0` – `v1.3.3`) |
 | `v1.5.0` | Planned: optional multi-thread scheduler |
@@ -111,15 +112,15 @@ int main() {
 ### Sample Output
 
 ```text
-成功创建24小时制时钟 work
- work 已设置24h时间：14:25:30
- work  24H制式：14:25:30
-转换成功： work 已转为12H制式 02:25:30 PM
- work  12H制式：02:25:30 PM
-成功创建独立计时器 stopwatch
-计时器 stopwatch 已开始
+Created 24-hour clock 'work'.
+'work' set to 14:25:30 (24-hour).
+work (24-hour): 14:25:30
+Converted 'work' to 12-hour: 02:25:30 PM
+work (12-hour): 02:25:30 PM
+Created timer 'stopwatch'.
+Timer 'stopwatch' started.
 elapsed: 2.00012 s
-计时器 stopwatch 已暂停
+Timer 'stopwatch' paused.
 ```
 
 ## API Reference
@@ -163,7 +164,7 @@ The timer subsystem is fully decoupled from clocks and uses its own namespace, s
 
 ## Error Handling & Return Conventions
 
-Invalid usage never throws and never crashes. The library prints a Chinese warning and returns safely.
+Invalid usage never throws and never crashes. The library prints a `Warning: ...` line and returns safely.
 
 | Bad input | Behavior |
 | --- | --- |
@@ -227,11 +228,10 @@ Both suites are assertion-based: each case prints `[ OK ]` or `[FAIL]`, and the 
 
 - `v1.4.0` — **shipped**: empty-name validation, CMake support, in-repo regression suites, timer marked stable.
 - `v1.4.1` — **shipped**: header renamed to `time_lib.h` (the old name shadowed the C standard `time.h`), CI live on GCC 14 / Clang 18.
+- `v1.4.2` — **shipped**: every console message and `help()` rewritten in English; no API change.
 - `v1.5.0` — planned: an **optional** multi-thread scheduler that manages clocks and timers dynamically against local time. The existing single-threaded polling API stays as-is; the scheduler will be added on top, not replace it. Timezone database (tzdata) support is intentionally out of scope.
 - Between releases: a quiet observation period, with fixes only if real issues are reported.
 
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 dong-cgc.
-
-> （注：部分内容由豆包 AI 生成）
