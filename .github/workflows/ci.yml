@@ -27,19 +27,14 @@ jobs:
             package: clang-18
 
     steps:
-      - name: Checkout
-        env:
-          PR_NUMBER: ${{ github.event.number }}
-        run: |
-          git init --quiet .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          if [ -n "${PR_NUMBER}" ]; then
-            git fetch --quiet --depth 1 origin "+refs/pull/${PR_NUMBER}/merge"
-          else
-            git fetch --quiet --depth 1 origin "${GITHUB_SHA}"
-          fi
-          git checkout --quiet FETCH_HEAD
-          git rev-parse --short HEAD
+    - name: Checkout
+      run: |
+        git init --quiet .
+        git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+        git fetch --quiet --depth 1 origin "${GITHUB_REF}"
+        git checkout --quiet FETCH_HEAD
+        git log --oneline -1
+
 
       - name: Install compiler
         run: |
