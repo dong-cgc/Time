@@ -10,9 +10,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Legacy name-based clock (v1.4.x API), still shipped so old code keeps building.
 add_library(time_lib STATIC
-    src/time.cpp
+    time_legacy/time.cpp
 )
-target_include_directories(time_lib PUBLIC src)
+target_include_directories(time_lib PUBLIC time_legacy)
 
 # Header-only time engine: instance clock + poll-based timer queue.
 add_library(time_engine INTERFACE)

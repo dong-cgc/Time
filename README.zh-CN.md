@@ -1,114 +1,154 @@
-# Time — 现代 C++20 时钟与计时器库
+# Time — 可冻结、可快进、可回退的 C++20 时间引擎
 
 🌐 [English](README.md) | [中文](README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v1.4.2-orange)](https://github.com/dong-cgc/Time/releases)
-[![Status](https://img.shields.io/badge/status-stable-brightgreen)](https://github.com/dong-cgc/Time/releases)
-[![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/badge/version-v2.0.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](src/time_engine.h)
+[![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/workflows/ci.yml)
 
-一个轻量、零第三方依赖的 C++20 库，用于管理**具名的 12 小时制 / 24 小时制时钟**，以及一个**独立的、无回调的计时器**。非法输入不会抛异常、不会崩溃：库会打印清晰的警告并安全返回。
+一个纯头文件、零依赖的 C++20 库，专门修两件大多数 C++ 代码处理得很糟的事：
 
-> **全英文输出：** API 名称、文档与所有控制台提示均为英文。
+1. **测试依赖时间的逻辑。** 测试里不睡觉、CI 不偶发失败、也不用 `LD_PRELOAD` 那类劫持。时钟可以冻结、可以跳 30 秒，也可以往回拨。
+2. **扛住大量定时器。** 一百万个定时器、1 毫秒精度、5 天跨度，无后台线程、无回调。
+
+v1 的具名时钟 API 仍然在，叫 `Time_Legacy`，原来能编过的代码不会坏。
 
 ## 为什么用它
 
-C++ 里的时间工具大多只有两种形态：一种是测量某段代码耗时的秒表，另一种是回调驱动、依赖后台线程的定时任务框架。这个库刻意两者都不是。
+`std::chrono` 能告诉你现在几点，但没法回答"如果三小时之后会怎样"——除非真的等三小时；它也完全没有定时器队列。于是每个项目都自己写一个 `FakeClock` 和一个堆实现的定时器循环，然后撞上同样三个问题：测试在睡觉、定时器一多就慢、回调打进已经析构的对象里。
 
-- **你主动轮询，它不回调。** 在你自己的主循环里调用 `timerReached(name, seconds)`。没有线程、没有回调注册、没有隐式状态机。
-- **时钟和计时器按名字管理。** 用字符串名字创建、寻址、转换、删除，不必在外面保存指针或句柄。
-- **两套计时体系互不干扰。** 12 小时制与 24 小时制时钟分别存储，名称不会冲突。
-- **失败可预期。** 名字写错或时间越界，只会打印一条警告，不会变成异常，也不会是未定义行为。
+这个库把那些反复被重写的东西打包，而且不往全局命名空间里塞东西：
 
-**适合**：游戏主循环、嵌入式风格的轮询代码、仿真、教学演示、小型单线程工具。
-**不适合**：cron 式定时调度、程序阻塞时仍必须触发的后台定时、带时区日历运算（有意不支持 tzdata）、多线程时间管理（计划在 v1.5.0 提供）。
+- **实例级时钟。** 每个 `TimeEngine` 拥有自己的时间，两个引擎互不干扰，引擎之外不受影响——没有全局状态、没有进程级覆盖、不需要 `LD_PRELOAD`。
+- **真正的调度器。** 4 层 × 256 桶的索引式时间轮，不是堆：插入、取消、级联都是链表操作，不做比较。一百万个定时器占 32 MB。
+- **轮询而非回调。** 循环归你写。没有后台线程、没有锁、没有重入，失效的 `TimerHandle` 是安全空操作，而不是野调用。
+- **截止时刻是绝对的。** 时钟怎么跳都不会移动定时器，只改变它还有多远——这也是"回退"能当功能用、而不只是摆设的原因。
+
+适合：带超时和截止点的单元测试、仿真循环、游戏主循环、单线程事件循环、以及同时持有大量截止时间点的服务。
+
+不适合：让已经硬编码的 `std::chrono::now()` / `::time()` 调用点变得可注入（那是 `libfaketime` 的拦截手段）、亚毫秒精度、时区与日历运算、后台 cron 式调度。
 
 ## 特性
 
-- **双时钟体系** —— 24 小时制与 12 小时制分别存储，名称在两套体系内唯一。
-- **格式互转** —— `to12HourClock()` / `to24HourClock()`，正确处理 `00:xx` 与 `12:xx` 的 AM/PM 边界。
-- **独立计时器模块** —— 开始 / 暂停 / 继续 / 重置、读取已过秒数、判断阈值；底层基于 `std::chrono::steady_clock`。
-- **处处输入校验** —— 空名称、重名、越界时间、对象不存在，全部拒绝并给出提示。
-- **`sleepSeconds()` 工具** —— 可移植秒级休眠，并对负数做防护。
-- **零第三方依赖** —— 只用标准库（`<chrono>`、`<thread>`、`<format>`、`<unordered_map>`）。
-- **CMake 开箱即用** —— 一条命令同时构建静态库和两个测试程序。
-- **仓库内置两套回归用例** —— `tests/good_test.cpp`（正常路径）与 `tests/bad_test.cpp`（误用路径）。
+- **虚拟时间** —— `set_virtual()`、`advance()`、`rewind()`、`set_time()`、`now()`。一个 30 秒超时用微秒级墙钟时间就能验证。
+- **同一套 API 两种时间** —— `set_real()` 把机器的 `steady_clock` 换到底下，靠轮询驱动。
+- **索引式时间轮** —— 1 ms 刻度、1024 个桶、上限约 49.7 天、每个定时器 32 字节、插入不分配内存。
+- **handle 安全取消** —— `TimerHandle{index, generation}` 让"取消一个已触发或已被复用的定时器"变成空操作，而不是打错对象。
+- **三种交付形态** —— `collect_due()` 返回值、写进调用方缓冲区（零分配）、追加到复用 vector。
+- **诚实的自省接口** —— `pending_count()`、`queued_count()`、`time_until()`、`memory_bytes()`，以及编译期常量 `resolution()` / `max_delay()`。
+- **零依赖** —— 只用标准库，纯头文件，CMake 目标 `timelib::engine`。
+- **旧版保留但已挪开** —— `Time_Legacy` 保留 v1 的具名 12/24 小时时钟与计时器 API，并提供 `[[deprecated]]` 的 `Time` 别名，现在独立放在 `time_legacy/` 目录里，`src/` 只留引擎。
 
 ## 版本状态
 
 | 版本 | 状态 |
 | --- | --- |
-| `v1.4.2`（当前） | **控制台提示与 `help()` 全部改为英文**，API 未变 |
-| `v1.4.1` | 补丁版：头文件改名为 `time_lib.h`，CI 已接入 |
-| `v1.4.0` | 首个 stable 版本，API 已冻结 |
-| 计时器模块 | 已稳定（`v1.3.0` – `v1.3.3` 期间为 beta） |
-| `v1.5.0` | 计划：可选的多线程调度器 |
+| `v2.0.0`（当前） | **`TimeEngine`**，纯头文件：实例时钟、虚拟时间、索引式时间轮 |
+| `v1.4.2` | v1 线最后一个版本：输出全英文，API 未变 |
+| `v1.4.1` | 补丁：头文件改名 `time_lib.h`，CI 上线 |
+| `v1.4.0` | 首个 stable，旧 API 冻结 |
+| `v2.1.0` | 计划：周期定时器追赶策略、带漂移补偿的 `sleep_until` |
 
-`v1.3.0` – `v1.4.1` 之间公共 API 向后兼容。`v1.4.0` 之后不预期出现破坏性变更。
-`v1.4.1` 中对集成方唯一可见的变化是头文件名：用 `#include "time_lib.h"`，不再用 `time.h`。
+v1 → v2 的破坏性变更：具名时钟 API 迁移为 `Time_Legacy`。`using Time = Time_Legacy` 被保留并标记 `[[deprecated]]`，所以已有代码仍然能编过，只是多一条警告，而不是直接编不过。
 
 ## 环境要求
 
-- 支持 `<format>` 的 C++20 编译器：GCC 13+、Clang 16+ 或 MSVC 2022（17.6+）。
-- CMake 3.16+（仅当你使用仓库提供的构建文件时）。
-- 无需任何外部库或包管理器。
+- **`TimeEngine`**（`src/time_engine.h`）：任何 C++20 编译器——GCC 11+、Clang 12+、MSVC 19.29+。它不使用 `<format>`。
+- **`Time_Legacy`**（`time_legacy/time_lib.h` + `time_legacy/time.cpp`）：需要支持 `<format>` 的 C++20 编译器——GCC 13+、Clang 16+、MSVC 2022 17.6+。
+- 只有用到仓库自带的构建文件时才需要 CMake 3.16+。无包管理器、无第三方库。
 
 ## 安装
 
-### 方式 A —— CMake（推荐）
+### 方案 A —— CMake（推荐）
 
 ```bash
 git clone https://github.com/dong-cgc/Time.git
 ```
 
-然后在你自己的 `CMakeLists.txt` 中：
+然后在你自己的 `CMakeLists.txt` 里：
 
 ```cmake
 add_subdirectory(Time)
-target_link_libraries(your_target PRIVATE time_lib)
+target_link_libraries(your_target PRIVATE timelib::engine)   # 纯头文件引擎
+# target_link_libraries(your_target PRIVATE time_lib)        # 只有需要 Time_Legacy 时
 ```
 
-头文件目录已设为 `PUBLIC`，因此 `#include "time_lib.h"` 无需额外编译参数。
+`timelib::engine` 是 INTERFACE 目标：它携带 include 目录和 C++20 要求，本身不链接任何东西。
 
-### 方式 B —— 直接拷贝源码
+### 方案 B —— 只拷源码
 
-把 `src/time_lib.h` 与 `src/time.cpp` 复制进你的工程，与自己的代码一起编译：
+引擎只要一个头文件：
 
 ```bash
-g++ -std=c++20 -Isrc main.cpp src/time.cpp -o demo
-./demo
+cp src/time_engine.h your_project/
+g++ -std=c++20 -Iyour_project main.cpp -o demo
+```
+
+要用旧 API，把整个 `time_legacy/` 目录拷过去参与编译：
+
+```bash
+g++ -std=c++20 -Itime_legacy main.cpp time_legacy/time.cpp -o demo
 ```
 
 ## 快速开始
+
+```cpp
+#include "time_engine.h"
+#include <iostream>
+
+using namespace timelib;
+using namespace std::chrono_literals;
+
+int main() {
+    TimeEngine engine;
+    engine.set_virtual();                        // 这条时钟属于我自己，不影响别人
+
+    auto timeout = engine.schedule(30s);          // 在 t = 30 s 到期
+    engine.advance(31s);                          // 时钟直接跳，没有任何 sleep
+
+    auto due = engine.collect_due();
+    std::cout << due.size() << " 个定时器触发，当前时钟 "
+              << engine.nanos_now().count() / 1000000 << " ms\n";
+
+    // 已经触发过的定时器，不会因为把时钟往回拨而复活。
+    engine.rewind(2s);
+    std::cout << "回退后仍是待触发状态的数量: " << engine.pending_count() << "\n";
+
+    // 截止时刻是绝对的：排 5 天后的定时器也不需要长睡的工作线程。
+    auto far = engine.schedule(5 * 24h);
+    std::cout << "远处定时器还剩: " << engine.time_until(far)->count() / 1000000 << " ms\n";
+}
+```
+
+### 示例输出
+
+```text
+1 个定时器触发，当前时钟 31000 ms
+回退后仍是待触发状态的数量: 0
+远处定时器还剩: 432000000 ms
+```
+
+十行代码，没有线程、没有 `sleep_for`，整个程序微秒级跑完。注意那个 `432000000`：5 天后的定时器只是一次 `schedule` 加一次 `time_until` 读取——不需要定时器线程，也不需要长睡的工作线程。
+
+### 旧版具名时钟
 
 ```cpp
 #include "time_lib.h"
 #include <iostream>
 
 int main() {
-    Time t;
+    Time t;                                     // Time_Legacy 的 deprecated 别名
 
-    // ---- 时钟 ----
     t.create24HourClock("work");
     t.setTimeTo24Hour("work", 14, 25, 30);
     t.outputNowTime("work");
 
     t.to12HourClock("work");
     t.outputNowTime("work");
-
-    // ---- 计时器 ----
-    t.createTimer("stopwatch");
-    t.startTimer("stopwatch");
-    t.sleepSeconds(2.0);
-    std::cout << "elapsed: " << t.timerElapsedSeconds("stopwatch") << " s\n";
-    t.stopTimer("stopwatch");
-
-    return 0;
 }
 ```
-
-### 运行输出示例
 
 ```text
 Created 24-hour clock 'work'.
@@ -116,80 +156,125 @@ Created 24-hour clock 'work'.
 work (24-hour): 14:25:30
 Converted 'work' to 12-hour: 02:25:30 PM
 work (12-hour): 02:25:30 PM
-Created timer 'stopwatch'.
-Timer 'stopwatch' started.
-elapsed: 2.00012 s
-Timer 'stopwatch' paused.
 ```
+
+## 先看数字再决定信不信
+
+来自 `bench/bench_engine.cpp`——单线程、`-O2`、GCC。请自己跑，换台机器数字会不同。
+
+| 场景 | 结果 |
+| --- | --- |
+| 插入 100 万个定时器，均匀铺满 5 天 | 总计 **43.8 ms**，每个 44 ns，常驻 **32 MB** |
+| 让 100 万个全部到期 | **320 ms**，每个恰好一次，0 残留 |
+| 取消 50 万个 | **7.0 ms** |
+| 空轮向前跳 5 天 | **0.0 ms** |
+| 1000 个定时器逐刻度推进 | **0.04 ms** |
 
 ## API 参考
 
-### 时钟管理
+### 时钟与时间 —— `TimeEngine`
 
 | 方法 | 说明 |
 | --- | --- |
-| `create24HourClock(name)` | 创建 24 小时制时钟。 |
-| `create12HourClock(name)` | 创建 12 小时制时钟。 |
-| `setTimeTo24Hour(name, hour, minute, second)` | 设置 24h 时间（时 0–23，分/秒 0–59）。 |
-| `setTimeTo12Hour(name, isPM, hour, minute, second)` | 设置 12h 时间（时 1–12；`isPM = true` 表示下午）。 |
-| `outputNowTime(name) const` | 以当前格式打印时钟。 |
-| `to12HourClock(name)` | 将 24h 时钟转为 12h；存储类型会被替换。 |
-| `to24HourClock(name)` | 将 12h 时钟转为 24h；存储类型会被替换。 |
-| `clockExists(name) const` | 判断时钟是否存在（同时查 24h 与 12h）。 |
-| `deleteClock(name)` | 删除单个时钟。 |
-| `deleteAllClock()` | 删除**全部时钟**（不影响计时器）。 |
-| `help()` | 打印内置命令参考。 |
+| `set_virtual(start = 0ns)` | 切到虚拟时间，从 `start` 开始；会清空所有定时器。 |
+| `set_real()` | 切到机器 `steady_clock`；刻度基准在首次使用时对齐。 |
+| `is_virtual() const` | 当前是否虚拟时间。 |
+| `now() const` | 当前引擎时间，类型 `TimePoint`。 |
+| `nanos_now() const` | 当前引擎时间，类型 `Nanos`，便于廉价运算。 |
+| `advance(by)` | 虚拟时间向前推进，并触发所有跨过的定时器。 |
+| `rewind(by) -> Nanos` | 往回拨，返回实际回拨的距离；已触发的定时器不复活。 |
+| `set_time(t) -> bool` | 跳到任意时刻，向前向后均可；仅虚拟模式。 |
+| `clear()` | 丢掉所有定时器与所有待取通知。 |
 
-### 计时器管理
-
-计时器子系统与时钟完全解耦，使用独立命名空间，因此时钟与计时器可以同名。
+### 定时器
 
 | 方法 | 说明 |
 | --- | --- |
-| `createTimer(name)` | 创建独立计时器。 |
-| `startTimer(name)` | 开始或继续计时。 |
-| `stopTimer(name)` | 暂停计时并累计已过时间。 |
-| `resetTimer(name)` | 已过时间清零并停止计时。 |
-| `timerElapsedSeconds(name) const` | 返回已过秒数（`double`）；运行中的计时器会持续累计。 |
-| `timerReached(name, seconds) const` | 已过时间 `>= seconds` 时返回 `true`。 |
-| `timerExists(name) const` | 判断计时器是否存在。 |
-| `deleteTimer(name)` | 删除单个计时器。 |
+| `schedule(delay)` / `schedule(name, delay)` | `delay` 之后触发一次，**向上**取整到 1 ms。 |
+| `schedule_at(when)` / `schedule_at(name, when)` | 在绝对时刻触发；过去的时刻视为立即到期。 |
+| `schedule_every(interval)` / `schedule_every(name, interval)` | 周期触发；首次触发在一个间隔之后。 |
+| `cancel(handle)` / `cancel(name) -> bool` | 仍在待触发时取消；否则返回 false。 |
+| `pending(handle) const` | 这个 handle 是否仍指向一个活着的定时器。 |
+| `time_until(handle) const` | 剩余时间，`std::optional<Nanos>`；已消失则为空。 |
+| `pending_count() const` | 当前挂在轮子上的定时器数量。 |
 
-### 通用工具
+### 交付与观测
 
 | 方法 | 说明 |
 | --- | --- |
-| `sleepSeconds(seconds)` | 休眠指定秒数；负数会被拒绝。 |
+| `collect_due()` | 把到期 handle 作为 `std::vector<TimerHandle>` 返回。 |
+| `collect_due(TimerHandle* out, size)` | 写进你的缓冲区，不分配内存；返回条数。 |
+| `collect_due(std::vector<TimerHandle>&)` | 追加进你复用的缓冲区。 |
+| `queued_count() const` | 已产生但还没被取走的通知数（追赶产生的都在这里）。 |
+| `memory_bytes() const` | 槽位、轮子表、通知队列占用的常驻字节。 |
+| `resolution()` / `max_delay()` / `bytes_per_timer()` | 编译期常量：1 ms、约 49.7 天、32。 |
+
+交付是一条 `(index, generation)` 队列，所以时钟一下跳很远时，一个周期定时器可以产出多条通知——每个错过的刻度都会各报一条，不合并。
+
+### 旧版 API —— `Time_Legacy`
+
+v1 的具名 API，原样保留，仍然冻结。
+
+| 方法 | 说明 |
+| --- | --- |
+| `create24HourClock(name)` / `create12HourClock(name)` | 按指定格式创建时钟。 |
+| `setTimeTo24Hour(name, h, m, s)` / `setTimeTo12Hour(name, isPM, h, m, s)` | 设置时间，范围会校验。 |
+| `outputNowTime(name) const` | 按当前格式打印。 |
+| `to12HourClock(name)` / `to24HourClock(name)` | 就格式转换。 |
+| `clockExists(name)` / `timerExists(name)` | 存在性检查。 |
+| `createTimer` / `startTimer` / `stopTimer` / `resetTimer` / `deleteTimer` | 具名秒表：开始、暂停、续跑、重置、删除。 |
+| `timerElapsedSeconds(name) const` / `timerReached(name, seconds) const` | 读取已过秒数；判断是否达到阈值。 |
+| `deleteClock(name)` / `deleteAllClock()` | 删除单个时钟，或删除全部时钟（不影响计时器）。 |
+| `help()` / `sleepSeconds(s)` | 打印内置命令说明；带负值保护的跨平台 sleep。 |
+
+时钟与计时器分处两个命名空间，所以同一个名字可以同时用于一个时钟和一个计时器。
 
 ## 错误处理与返回约定
 
-非法用法不会抛异常、不会崩溃。库会打印一行 `Warning: ...` 提示并安全返回。
+`TimeEngine` 不抛异常，也不往控制台打印：失效的 handle 或已取消的定时器，只会得到 `false` / 空值。因为一个会打日志的库，没法用在"断言输出内容"的测试里。
 
-| 错误输入 | 行为 |
+`Time_Legacy` 保持 v1 的约定：非法用法打印 `Warning: ...` 并安全返回。
+
+| 非法输入 | 行为 |
 | --- | --- |
-| 任意 `create*` 传入空名称 | 打印警告，不创建任何对象。 |
-| 时钟 / 计时器重名创建 | 打印“已经存在”警告，保留原有对象。 |
-| 时间越界（如时 `24`、分 `60`） | 打印“时间非法”警告，拒绝写入。 |
-| 操作不存在的时钟 / 计时器 | 打印“找不到”警告并返回。 |
-| 对不存在的计时器调用 `timerElapsedSeconds()` | 打印警告并返回 `-1.0`。 |
-| `timerReached(name, 负数阈值)` | 返回 `false`，不打印警告。 |
-| 对不存在的计时器调用 `timerReached()` | 打印警告并返回 `false`。 |
-| `sleepSeconds(负数)` | 打印警告，不执行休眠。 |
-| 对运行中的计时器重复 `startTimer()` | 打印“已经在运行”警告。 |
-| 对已暂停的计时器重复 `stopTimer()` | 打印“未运行”警告。 |
+| 任何 `create*` 传入空名字 | 打印警告，什么也不创建。 |
+| 时钟 / 计时器重名 | 打印 "already exists" 警告，保留已有对象。 |
+| 时间越界（如小时 `24`、分钟 `60`） | 打印 "invalid time" 警告，拒绝该值。 |
+| 对不存在的时钟 / 计时器操作 | 打印 "not found" 警告并返回。 |
+| 对不存在的计时器调 `timerElapsedSeconds()` | 打印警告并返回 `-1.0`。 |
+| `timerReached(name, 负阈值)` | 返回 `false`，不打印警告。 |
+| 对不存在的计时器调 `timerReached()` | 打印警告并返回 `false`。 |
+| `sleepSeconds(负数)` | 打印警告，不睡眠。 |
+| 对运行中的计时器重复 `startTimer()` | 打印 "already running" 警告。 |
+| 对已停止的计时器重复 `stopTimer()` | 打印 "not running" 警告。 |
 
-可用 `clockExists()` / `timerExists()` 区分“对象不存在”与合法的零值。
+用 `clockExists()` / `timerExists()` 区分"对象不存在"和"合法地等于零"。
+
+## 它不是什么
+
+- **它不能让已有的 `std::chrono::now()` / `::time()` 调用点变得可注入。** 那需要拦截，也就是 `libfaketime` 用 `LD_PRELOAD` 干的活。这个引擎能用，是因为**你的代码来问引擎**。调用点硬编码的话，任何纯头文件库都救不了。
+- **"可注入时钟"这一半已经不独特了。** Abseil 在 2026 年推出了 `absl::Clock`、`absl::SimulatedClock` 和 `absl::MockClock`，其中 `SetTime` 同样能往回设定。如果你只需要时钟注入、而且本来就在用 Abseil，那就用 Abseil。
+- **Abseil 没有给你的是调度器**——一个能在 1 ms 精度下装下上百万条目的定时器队列——而且它不是纯头文件。这两点才是这里真正的卖点。
+- **1 ms 是下限。** `schedule(500us)` 会被取整到 1 ms。没有亚毫秒模式。
+- **没有回调、没有线程。** 你自己调 `advance`，自己调 `collect_due`。想要后台驱动，在外面写十行即可。
+- **不管时区、不管日历。** 没有 tzdata、没有夏令时规则、不做月份运算；那些用 `date.h` 或 C++20 的 `tzdb`。
+- **Linux 上 `steady_clock` 在系统挂起期间停走**，所以"30 秒"不含机器睡眠的那段时间。这是继承行为，写在这里而不是藏起来。
 
 ## 项目结构
 
 ```text
 Time/
 ├── src/
-│   ├── time_lib.h
-│   └── time.cpp
+│   └── time_engine.h        # TimeEngine：实例时钟 + 时间轮（纯头文件）
+├── time_legacy/
+│   ├── time_lib.h           # Time_Legacy：v1 具名时钟 API
+│   └── time.cpp             # Time_Legacy 实现
 ├── tests/
-│   ├── good_test.cpp
-│   └── bad_test.cpp
+│   ├── engine_test.cpp      # 482 条断言：引擎
+│   ├── good_test.cpp        # 12 条断言：旧 API 正常路径
+│   └── bad_test.cpp         # 18 条断言：旧 API 异常路径
+├── bench/
+│   └── bench_engine.cpp     # 上面那张数字表
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
@@ -206,31 +291,35 @@ Time/
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
-./build/good_test
-./build/bad_test
+./build/engine_test     # 引擎：虚拟时间、回退、5 天跨度、百万级冒烟
+./build/good_test       # 旧 API：正常路径
+./build/bad_test        # 旧 API：异常路径
+./build/bench_engine    # 上面那张表
 ```
 
-只构建库、不构建测试程序：
+只想要库、跳过测试与基准：
 
 ```bash
 cmake -S . -B build -DBUILD_TESTS=OFF
 ```
 
-### 两套用例覆盖什么
+### 三套测试各覆盖什么
 
-- **`good_test`** —— 正常路径：时钟创建、时间设置、12h/24h 转换、输出、计时器开始 / 暂停 / 继续 / 重置、已过时间读取、阈值判断、休眠与删除。
-- **`bad_test`** —— 误用路径：负数休眠、空名称与重名、时间越界、操作不存在对象、重复开始 / 暂停、负数阈值、查询不存在的计时器。
+- **`engine_test`** —— 虚拟时间的确定性、截止顺序、1 ms 量化、5 天上限、回退语义（不复活、不残留旧通知）、`set_time` 向前与向后、失效 handle 安全、周期重新排程、真实时钟路径、引擎隔离、1000 个同刻突发、随机 400 定时器扫描，以及 10 万定时器冒烟。
+- **`good_test`** —— 旧 API 的正常路径：创建时钟、设置时间、12/24 小时转换、输出、计时器开始 / 暂停 / 续跑 / 重置、读取已过时间、阈值判断、sleep 与删除。
+- **`bad_test`** —— 旧 API 的异常路径：负数 sleep、空名与重名、时间越界、对象不存在、重复 start/stop、负阈值、查询不存在的计时器。
 
-两套用例都是断言式：每条打印 `[ OK ]` 或 `[FAIL]`，只要有失败，进程就以非零码退出，CI 直接变红，不需要人工读输出判断。每次 push 都会在 GCC 14 与 Clang 18 上各跑一遍。
+三套都是断言式：每个用例打印 `[ OK ]` 或 `[FAIL]`，任何失败都会让进程以非零码退出，所以 CI 会明确失败，而不是指望有人去读输出。每个 PR 都会在 GCC 14 与 Clang 18 上跑。
 
 ## 路线图
 
-- `v1.4.0` —— **已发布**：空名称校验、CMake 支持、内置回归用例、计时器转为 stable。
-- `v1.4.1` —— **已发布**：头文件改名为 `time_lib.h`（原名会遮蔽 C 标准库的 `time.h`），CI 在 GCC 14 / Clang 18 上全部通过。
-- `v1.4.2` —— **已发布**：所有控制台提示与 `help()` 改写为英文，API 不变。
-- `v1.5.0` —— 计划：一个**可选**的多线程调度器，依据本地时间动态管理时钟与计时器。现有单线程轮询 API 保持原样，调度器是叠加在上层，而不是替换它。时区数据库（tzdata）支持有意不做。
-- 版本之间：进入静置观察期，只有在收到真实问题反馈时才做小修复。
+- `v1.4.0` —— **已发布**：空名称校验、CMake 支持、仓库内测试套件、计时器转正。
+- `v1.4.1` —— **已发布**：头文件改名 `time_lib.h`（旧名遮蔽了 C 标准库的 `time.h`），CI 上线。
+- `v1.4.2` —— **已发布**：所有控制台文案与 `help()` 改为英文；API 无变化。
+- `v2.0.0` —— **已发布**：`TimeEngine`、虚拟/真实时间、索引式时间轮、百万级定时器、回退。
+- `v2.1.0` —— 计划：周期定时器的追赶策略（跳过 / 合并 / 全补），以及带漂移补偿的 `sleep_until` 和明确的挂起期语义。现有轮询 API 保持不变，这两项是叠加而非替换。
+- 设计上不做：tzdata、日历运算、以及拦截已有调用点。
 
 ## 开源协议
 
-本项目基于 [MIT License](LICENSE) 发布，Copyright (c) 2026 dong-cgc。
+采用 [MIT 协议](LICENSE)。Copyright (c) 2026 dong-cgc。

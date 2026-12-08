@@ -50,6 +50,9 @@ jobs:
 
       - name: Run bad-path suite
         run: ./build/bad_test
+        
+      - name: Run engine-path suite
+        run: ./build/engine_test
 
       - name: Upload test output on failure
         if: failure()

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
-## [Unreleased]
+## [v2.0.0] - 2026-12-08
 
 ### Added
 - `TimeEngine` (`src/time_engine.h`, header-only, C++20, no dependencies):
@@ -22,10 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only touch the name map on create / cancel / lookup.
 - `collect_due(TimerHandle*, size)` and `collect_due(std::vector<TimerHandle>&)`:
   poll-driven, no callbacks, no background thread, no lock.
-- `tests/engine_test.cpp`: 44 assertions covering virtual-time determinism,
-  deadline ordering, stale-handle safety, periodic re-arming, engine isolation,
-  the real-clock path and a short output buffer.
-
+- `tests/engine_test.cpp`: 482 assertions covering virtual-time determinism,
+  deadline ordering, 1 ms quantisation, the 5-day ceiling, rewind semantics,
+  `set_time` in both directions, stale-handle safety, periodic re-arming,
+  engine isolation, the real-clock path, a 1000-timer burst on the same
+  deadline, a random 400-timer sweep and a 100k-timer smoke test.
 - Storage is now an **indexed hierarchical timing wheel** (4 levels x 256
   buckets, 1 ms tick) instead of a heap: insert, cancel and cascade are constant
   time list operations, and one million timers cost 32 MB and one allocation
@@ -45,7 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clock, while timers belong to `TimeEngine`. `Time` remains as a deprecated
   alias, so existing code still compiles.
 - `CMakeLists.txt`: project version `2.0.0`, a header-only `time_engine`
-  target (aliased `timelib::engine`) and an `engine_test` executable.
+  target (aliased `timelib::engine`), an `engine_test` executable and a
+  `bench_engine` executable.
+- `README.md` / `README.zh-CN.md` rewritten for v2: the positioning moved from
+  named clocks to the time engine, the measured numbers are quoted on the first
+  screen, and the scope limits are stated instead of implied.
+- old APIs `class Time_Legacy` moved to folder `time_legacy`; the engine stays
+  header-only in `src/`, and the legacy suites (`good_test`, `bad_test`) still
+  build against it and still run.
 
 ## [v1.4.2] - 2026-12-07
 
