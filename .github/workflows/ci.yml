@@ -29,8 +29,7 @@ jobs:
     steps:
       - name: Checkout
         run: |
-          git init --quiet .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git clone --quiet --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
           git fetch --quiet --depth 1 origin "${GITHUB_REF}"
           git checkout --quiet FETCH_HEAD
           git log --oneline -1
