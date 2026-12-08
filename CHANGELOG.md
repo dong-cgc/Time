@@ -9,6 +9,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
+## [v2.0.0] - 2026-12-08
+
+### Added
+- `TimeEngine` (`src/time_engine.h`, header-only, C++20, no dependencies):
+  an instance-scoped clock plus a poll-based timer queue. Each engine owns its
+  clock, so engines never interfere and nothing outside the engine is affected.
+- Virtual time: `set_virtual()`, `advance(d)`, `now()`. A 30-second timeout can
+  be verified without sleeping; the test suite does it in about 3 microseconds.
+- `TimerHandle` (index + generation) as the hot-path identity: `schedule`,
+  `schedule_every`, `cancel`, `pending`, `time_until`, plus named variants that
+  only touch the name map on create / cancel / lookup.
+- `collect_due(TimerHandle*, size)` and `collect_due(std::vector<TimerHandle>&)`:
+  poll-driven, no callbacks, no background thread, no lock.
+- `tests/engine_test.cpp`: 482 assertions covering virtual-time determinism,
+  deadline ordering, 1 ms quantisation, the 5-day ceiling, rewind semantics,
+  `set_time` in both directions, stale-handle safety, periodic re-arming,
+  engine isolation, the real-clock path, a 1000-timer burst on the same
+  deadline, a random 400-timer sweep and a 100k-timer smoke test.
+- Storage is now an **indexed hierarchical timing wheel** (4 levels x 256
+  buckets, 1 ms tick) instead of a heap: insert, cancel and cascade are constant
+  time list operations, and one million timers cost 32 MB and one allocation
+  family, not one allocation each.
+- 1 ms resolution, 4294967295 ticks ceiling (~49.7 days), so a 5-day timer is
+  measured in one tick and needs no long-lived sleep.
+- `rewind(d)` / `set_time()` keep absolute deadlines intact: moving the clock
+  backwards re-derives nothing (bucket indices follow the deadline, not the
+  clock), and jumping forwards distills every crossed bucket before firing, so
+  a skipped bucket can never swallow a timer.
+- `bench/bench_engine.cpp`: measured 1M inserts in 43.8 ms (44 ns/timer, 32 MB),
+  1M timers fired in 320 ms, 500k cancels in 7.0 ms, and a 5-day jump over an
+  empty wheel in 0.0 ms.
+
+### Changed
+- `class Time` renamed to `Time_Legacy`; it now covers only the name-based
+  clock, while timers belong to `TimeEngine`. `Time` remains as a deprecated
+  alias, so existing code still compiles.
+- `CMakeLists.txt`: project version `2.0.0`, a header-only `time_engine`
+  target (aliased `timelib::engine`), an `engine_test` executable and a
+  `bench_engine` executable.
+- `README.md` / `README.zh-CN.md` rewritten for v2: the positioning moved from
+  named clocks to the time engine, the measured numbers are quoted on the first
+  screen, and the scope limits are stated instead of implied.
+- old APIs `class Time_Legacy` moved to folder `time_legacy`; the engine stays
+  header-only in `src/`, and the legacy suites (`good_test`, `bad_test`) still
+  build against it and still run.
+
 ## [v1.4.2] - 2026-12-07
 
 ### Changed

@@ -2,14 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, v2-dev ]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
     name: Build & test (${{ matrix.name }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -24,8 +29,10 @@ jobs:
     steps:
       - name: Checkout
         run: |
-          git clone --quiet "https://github.com/${GITHUB_REPOSITORY}.git" .
-          git checkout --quiet "${GITHUB_SHA}" || echo "::warning::SHA not found, keeping branch tip"
+          git clone --quiet --no-checkout --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --quiet --depth 1 origin "${GITHUB_REF}"
+          git checkout --quiet FETCH_HEAD
+          git log --oneline -1
 
       - name: Install compiler
         run: |
@@ -46,16 +53,19 @@ jobs:
         run: cmake --build build --parallel
 
       - name: Run good-path suite
-        run: ./build/good_test
+        run: ./build/good_test 2>&1 | tee good_test.log
 
       - name: Run bad-path suite
-        run: ./build/bad_test
+        run: ./build/bad_test 2>&1 | tee bad_test.log
+
+      - name: Run engine-path suite
+        run: ./build/engine_test 2>&1 | tee engine_test.log
 
       - name: Upload test output on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-logs-${{ matrix.name }}
-          path: build/**
+          path: "*.log"
           if-no-files-found: ignore
           retention-days: 7

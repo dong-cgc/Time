@@ -25,7 +25,7 @@ void check(bool cond, const std::string& desc)
 
 int main()
 {
-    Time lib;
+    Time_Legacy lib;
     std::cout << "===== START BAD CASE TEST =====\n\n";
 
     // 1. negative sleepSeconds

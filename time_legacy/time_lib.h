@@ -7,7 +7,7 @@
 #include <chrono>
 #include <thread>
 
-class Time {
+class Time_Legacy {
 public:
     void create24HourClock(std::string clockName);
     void create12HourClock(std::string clockName);
@@ -57,5 +57,10 @@ private:
     using ClockTimePoint = std::chrono::steady_clock::time_point;
     bool m_timerSystemReady = false;
 };
+
+// v2.0 renamed the clock/timer duo to Time_Legacy now that TimeEngine owns the
+// clock and the timer queue. The old name still resolves so existing code keeps
+// compiling, but it is on its way out.
+using Time [[deprecated("v2.0: use TimeEngine for timers, or Time_Legacy for the name-based clock")]] = Time_Legacy;
 
 #endif
