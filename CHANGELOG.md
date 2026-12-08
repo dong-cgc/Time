@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
+## [Unreleased]
+
+### Added
+- `TimeEngine` (`src/time_engine.h`, header-only, C++20, no dependencies):
+  an instance-scoped clock plus a poll-based timer queue. Each engine owns its
+  clock, so engines never interfere and nothing outside the engine is affected.
+- Virtual time: `set_virtual()`, `advance(d)`, `now()`. A 30-second timeout can
+  be verified without sleeping; the test suite does it in about 3 microseconds.
+- `TimerHandle` (index + generation) as the hot-path identity: `schedule`,
+  `schedule_every`, `cancel`, `pending`, `time_until`, plus named variants that
+  only touch the name map on create / cancel / lookup.
+- `collect_due(TimerHandle*, size)` and `collect_due(std::vector<TimerHandle>&)`:
+  poll-driven, no callbacks, no background thread, no lock.
+- `tests/engine_test.cpp`: 44 assertions covering virtual-time determinism,
+  deadline ordering, stale-handle safety, periodic re-arming, engine isolation,
+  the real-clock path and a short output buffer.
+
+### Changed
+- `class Time` renamed to `Time_Legacy`; it now covers only the name-based
+  clock, while timers belong to `TimeEngine`. `Time` remains as a deprecated
+  alias, so existing code still compiles.
+- `CMakeLists.txt`: project version `2.0.0`, a header-only `time_engine`
+  target (aliased `timelib::engine`) and an `engine_test` executable.
+
 ## [v1.4.2] - 2026-12-07
 
 ### Changed

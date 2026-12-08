@@ -23,7 +23,7 @@ void check(bool cond, const std::string& desc)
 
 int main()
 {
-    Time t;
+    Time_Legacy t;
 
     std::cout << "==== print help ====\n";
     t.help();   // pure output, no assertion: read it yourself

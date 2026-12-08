@@ -2,7 +2,7 @@
 #include <iostream>
 #include <format>
 
-void Time::create24HourClock(std::string clockName) {
+void Time_Legacy::create24HourClock(std::string clockName) {
     if (clockName.empty())
     {
         std::cout << "Warning: clock name cannot be empty, creation cancelled.\n";
@@ -17,7 +17,7 @@ void Time::create24HourClock(std::string clockName) {
     m_clocks24.insert_or_assign(std::move(clockName), Clock24{});
 }
 
-void Time::create12HourClock(std::string clockName) {
+void Time_Legacy::create12HourClock(std::string clockName) {
     if (clockName.empty())
     {
         std::cout << "Warning: clock name cannot be empty, creation cancelled.\n";
@@ -32,7 +32,7 @@ void Time::create12HourClock(std::string clockName) {
     m_clocks12.insert_or_assign(std::move(clockName), Clock12{});
 }
 
-void Time::setTimeTo24Hour(std::string clockName, int hour, int minute, int second) {
+void Time_Legacy::setTimeTo24Hour(std::string clockName, int hour, int minute, int second) {
     auto it = m_clocks24.find(clockName);
     if (it == m_clocks24.end())
     {
@@ -53,7 +53,7 @@ void Time::setTimeTo24Hour(std::string clockName, int hour, int minute, int seco
     std::cout << std::format("'{}' set to {:02d}:{:02d}:{:02d} (24-hour).\n", clockName, hour, minute, second);
 }
 
-void Time::setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minute, int second) {
+void Time_Legacy::setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minute, int second) {
     auto it = m_clocks12.find(clockName);
     if (it == m_clocks12.end())
     {
@@ -77,7 +77,7 @@ void Time::setTimeTo12Hour(std::string clockName, bool is_PM, int hour, int minu
     std::cout << std::format("'{}' set to {:02d}:{:02d}:{:02d} {} (12-hour).\n", clockName, hour, minute, second, period);
 }
 
-void Time::outputNowTime(std::string_view clockName) const {
+void Time_Legacy::outputNowTime(std::string_view clockName) const {
     std::string name{clockName};
     if (const auto it24 = m_clocks24.find(name); it24 != m_clocks24.end())
     {
@@ -95,7 +95,7 @@ void Time::outputNowTime(std::string_view clockName) const {
     std::cout << std::format("Warning: clock '{}' not found.\n", name);
 }
 
-void Time::deleteClock(std::string_view clockName) {
+void Time_Legacy::deleteClock(std::string_view clockName) {
     std::string name{clockName};
     bool erased = false;
     if (m_clocks24.erase(name)) erased = true;
@@ -111,13 +111,13 @@ void Time::deleteClock(std::string_view clockName) {
     }
 }
 
-void Time::deleteAllClock() {
+void Time_Legacy::deleteAllClock() {
     m_clocks24.clear();
     m_clocks12.clear();
     std::cout << "All clocks cleared.\n";
 }
 
-void Time::to12HourClock(std::string_view clockName)
+void Time_Legacy::to12HourClock(std::string_view clockName)
 {
     std::string name{clockName};
     auto it = m_clocks24.find(name);
@@ -156,7 +156,7 @@ void Time::to12HourClock(std::string_view clockName)
     std::cout << std::format("Converted '{}' to 12-hour: {:02d}:{:02d}:{:02d} {}\n", name, dst.hour, dst.minute, dst.second, period);
 }
 
-void Time::to24HourClock(std::string_view clockName)
+void Time_Legacy::to24HourClock(std::string_view clockName)
 {
     std::string name{clockName};
     auto it = m_clocks12.find(name);
@@ -188,7 +188,7 @@ void Time::to24HourClock(std::string_view clockName)
     std::cout << std::format("Converted '{}' to 24-hour: {:02d}:{:02d}:{:02d}\n", name, dst.hour, dst.minute, dst.second);
 }
 
-void Time::help() {
+void Time_Legacy::help() {
     std::cout << R"(
 ===== Clock and Timer Help =====
 create24HourClock(name)                          create a 24-hour clock
@@ -215,7 +215,7 @@ help()                                           print this help
 )";
 }
 
-void Time::sleepSeconds(double sec)
+void Time_Legacy::sleepSeconds(double sec)
 {
     if (sec < 0)
     {
@@ -225,7 +225,7 @@ void Time::sleepSeconds(double sec)
     std::this_thread::sleep_for(std::chrono::duration<double>(sec));
 }
 
-void Time::createTimer(std::string timerName)
+void Time_Legacy::createTimer(std::string timerName)
 {
     if (timerName.empty())
     {
@@ -241,7 +241,7 @@ void Time::createTimer(std::string timerName)
     m_timers.emplace(std::move(timerName), Timer{});
 }
 
-void Time::startTimer(std::string_view timerName)
+void Time_Legacy::startTimer(std::string_view timerName)
 {
     std::string name{timerName};
     auto it = m_timers.find(name);
@@ -260,7 +260,7 @@ void Time::startTimer(std::string_view timerName)
     std::cout << std::format("Timer '{}' started.\n", name);
 }
 
-void Time::stopTimer(std::string_view timerName)
+void Time_Legacy::stopTimer(std::string_view timerName)
 {
     std::string name{timerName};
     auto it = m_timers.find(name);
@@ -279,7 +279,7 @@ void Time::stopTimer(std::string_view timerName)
     std::cout << std::format("Timer '{}' paused.\n", name);
 }
 
-void Time::resetTimer(std::string_view timerName)
+void Time_Legacy::resetTimer(std::string_view timerName)
 {
     std::string name{timerName};
     auto it = m_timers.find(name);
@@ -294,7 +294,7 @@ void Time::resetTimer(std::string_view timerName)
     std::cout << std::format("Timer '{}' reset.\n", name);
 }
 
-void Time::deleteTimer(std::string_view timerName)
+void Time_Legacy::deleteTimer(std::string_view timerName)
 {
     std::string name{timerName};
     if (m_timers.erase(name))
@@ -307,7 +307,7 @@ void Time::deleteTimer(std::string_view timerName)
     }
 }
 
-double Time::timerElapsedSeconds(std::string_view timerName) const
+double Time_Legacy::timerElapsedSeconds(std::string_view timerName) const
 {
     std::string name{timerName};
     auto it = m_timers.find(name);
@@ -324,7 +324,7 @@ double Time::timerElapsedSeconds(std::string_view timerName) const
     return total.count();
 }
 
-bool Time::timerReached(std::string_view timerName, double seconds) const
+bool Time_Legacy::timerReached(std::string_view timerName, double seconds) const
 {
     if (seconds < 0)
     {
@@ -349,13 +349,13 @@ bool Time::timerReached(std::string_view timerName, double seconds) const
     return elapsed >= seconds;
 }
 
-bool Time::timerExists(std::string_view timerName) const
+bool Time_Legacy::timerExists(std::string_view timerName) const
 {
     std::string name{timerName};
     return m_timers.contains(name);
 }
 
-bool Time::clockExists(std::string_view clockName) const
+bool Time_Legacy::clockExists(std::string_view clockName) const
 {
     std::string name{clockName};
     return m_clocks24.contains(name) || m_clocks12.contains(name);
