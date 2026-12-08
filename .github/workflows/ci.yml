@@ -26,7 +26,7 @@ jobs:
             cxx: clang++-18
             package: clang-18
 
-    steps:
+  steps:
     - name: Checkout
       run: |
         git init --quiet .
