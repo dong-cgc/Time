@@ -3,9 +3,10 @@
 🌐 [English](README.md) | [中文](README.zh-CN.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![C++20](https://img.shields.io/badge/C%2C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
 [![Version](https://img.shields.io/badge/version-v2.0.0-orange)](https://github.com/dong-cgc/Time/releases)
 [![Header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](src/time_engine.h)
+[![Big-version-number](https://img.shields.io/badge/big--version--number-2-blue)](https://github.com/dong-cgc/Time/releases/tag/)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
 A header-only, dependency-free C++20 library with two jobs most C++ code does badly:

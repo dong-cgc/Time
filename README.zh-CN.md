@@ -6,6 +6,7 @@
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
 [![Version](https://img.shields.io/badge/version-v2.0.0-orange)](https://github.com/dong-cgc/Time/releases)
 [![Header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](src/time_engine.h)
+[![Big-version-number](https://img.shields.io/badge/big--version--number-2-blue)](https://github.com/dong-cgc/Time/releases/tag/)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/workflows/ci.yml)
 
 一个纯头文件、零依赖的 C++20 库，专门修两件大多数 C++ 代码处理得很糟的事：
