@@ -26,15 +26,14 @@ jobs:
             cxx: clang++-18
             package: clang-18
 
-  steps:
-    - name: Checkout
-      run: |
-        git init --quiet .
-        git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-        git fetch --quiet --depth 1 origin "${GITHUB_REF}"
-        git checkout --quiet FETCH_HEAD
-        git log --oneline -1
-
+    steps:
+      - name: Checkout
+        run: |
+          git init --quiet .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth 1 origin "${GITHUB_REF}"
+          git checkout --quiet FETCH_HEAD
+          git log --oneline -1
 
       - name: Install compiler
         run: |
