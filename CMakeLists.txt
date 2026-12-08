@@ -32,4 +32,8 @@ if(BUILD_TESTS)
     # build without linking anything.
     add_executable(engine_test tests/engine_test.cpp)
     target_link_libraries(engine_test PRIVATE time_engine)
+
+    # Numbers quoted in the README come from this program, not from a guess.
+    add_executable(bench_engine bench/bench_engine.cpp)
+    target_link_libraries(bench_engine PRIVATE time_engine)
 endif()
