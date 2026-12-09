@@ -1,6 +1,8 @@
 #include "time_lib.h"
 #include <iostream>
+#include <cmath>
 #include <format>
+#include <limits>
 
 void Time_Legacy::create24HourClock(std::string clockName) {
     if (clockName.empty())
@@ -217,9 +219,12 @@ help()                                           print this help
 
 void Time_Legacy::sleepSeconds(double sec)
 {
-    if (sec < 0)
+    // `sec < 0` alone lets NaN and +inf through: both make sleep_for's
+    // internal duration conversion meaningless, and NaN would slip past the
+    // comparison and sleep for an unspecified time. Reject them explicitly.
+    if (!(sec >= 0) || std::isinf(sec))
     {
-        std::cout << "Warning: sleep duration cannot be negative.\n";
+        std::cout << "Warning: sleep duration must be a finite, non-negative number.\n";
         return;
     }
     std::this_thread::sleep_for(std::chrono::duration<double>(sec));

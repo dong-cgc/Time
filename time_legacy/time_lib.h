@@ -1,5 +1,5 @@
-#ifndef TIME_H
-#define TIME_H
+#ifndef TIMELIB_TIME_LEGACY_H
+#define TIMELIB_TIME_LEGACY_H
 
 #include <string>
 #include <string_view>
@@ -55,7 +55,6 @@ private:
 
     using ClockDuration = std::chrono::duration<double>;
     using ClockTimePoint = std::chrono::steady_clock::time_point;
-    bool m_timerSystemReady = false;
 };
 
 // v2.0 renamed the clock/timer duo to Time_Legacy now that TimeEngine owns the
@@ -63,4 +62,4 @@ private:
 // compiling, but it is on its way out.
 using Time [[deprecated("v2.0: use TimeEngine for timers, or Time_Legacy for the name-based clock")]] = Time_Legacy;
 
-#endif
+#endif  // TIMELIB_TIME_LEGACY_H

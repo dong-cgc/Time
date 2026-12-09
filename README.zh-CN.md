@@ -4,10 +4,9 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v2.0.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v2.0.1-orange)](https://github.com/dong-cgc/Time/releases)
 [![Header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](src/time_engine.h)
-[![Big-version-number](https://img.shields.io/badge/big--version--number-2-blue)](https://github.com/dong-cgc/Time/releases/tag/)
-[![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/workflows/ci.yml)
+[![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
 一个纯头文件、零依赖的 C++20 库，专门修两件大多数 C++ 代码处理得很糟的事：
 
@@ -46,7 +45,8 @@ v1 的具名时钟 API 仍然在，叫 `Time_Legacy`，原来能编过的代码�
 
 | 版本 | 状态 |
 | --- | --- |
-| `v2.0.0`（当前） | **`TimeEngine`**，纯头文件：实例时钟、虚拟时间、索引式时间轮 |
+| `v2.0.1`（当前） | 加固版：API 无变化——实钟基线修复、超大跳转饱和、新增 12 条断言 |
+| `v2.0.0` | **`TimeEngine`**，纯头文件：实例时钟、虚拟时间、索引式时间轮 |
 | `v1.4.2` | v1 线最后一个版本：输出全英文，API 未变 |
 | `v1.4.1` | 补丁：头文件改名 `time_lib.h`，CI 上线 |
 | `v1.4.0` | 首个 stable，旧 API 冻结 |
@@ -226,7 +226,7 @@ v1 的具名 API，原样保留，仍然冻结。
 | `createTimer` / `startTimer` / `stopTimer` / `resetTimer` / `deleteTimer` | 具名秒表：开始、暂停、续跑、重置、删除。 |
 | `timerElapsedSeconds(name) const` / `timerReached(name, seconds) const` | 读取已过秒数；判断是否达到阈值。 |
 | `deleteClock(name)` / `deleteAllClock()` | 删除单个时钟，或删除全部时钟（不影响计时器）。 |
-| `help()` / `sleepSeconds(s)` | 打印内置命令说明；带负值保护的跨平台 sleep。 |
+| `help()` / `sleepSeconds(s)` | 打印内置命令说明；跨平台 sleep，拒绝负数、`NaN` 与无穷。 |
 
 时钟与计时器分处两个命名空间，所以同一个名字可以同时用于一个时钟和一个计时器。
 
@@ -245,7 +245,7 @@ v1 的具名 API，原样保留，仍然冻结。
 | 对不存在的计时器调 `timerElapsedSeconds()` | 打印警告并返回 `-1.0`。 |
 | `timerReached(name, 负阈值)` | 返回 `false`，不打印警告。 |
 | 对不存在的计时器调 `timerReached()` | 打印警告并返回 `false`。 |
-| `sleepSeconds(负数)` | 打印警告，不睡眠。 |
+| `sleepSeconds(负数)` / `NaN` / 无穷 | 打印警告，不睡眠。 |
 | 对运行中的计时器重复 `startTimer()` | 打印 "already running" 警告。 |
 | 对已停止的计时器重复 `stopTimer()` | 打印 "not running" 警告。 |
 
@@ -259,6 +259,8 @@ v1 的具名 API，原样保留，仍然冻结。
 - **1 ms 是下限。** `schedule(500us)` 会被取整到 1 ms。没有亚毫秒模式。
 - **没有回调、没有线程。** 你自己调 `advance`，自己调 `collect_due`。想要后台驱动，在外面写十行即可。
 - **不管时区、不管日历。** 没有 tzdata、没有夏令时规则、不做月份运算；那些用 `date.h` 或 C++20 的 `tzdb`。
+- **追赶成本与错过的刻度成正比。** 1 毫秒周期定时器快进一整天会排队 8640 万条通知（约 690 MB）；快进到时间轮 49.7 天上限则是 3.4 GB，分配会抛异常。用毫秒心跳去快进几天，不是这个库的用法。追赶策略（跳过 / 合并 / 全补）是 v2.1.0 的内容。
+- **超长延迟是截断而非报错。** `schedule(60d)` 会在 49.7 天上限触发。超过 64 位纳秒范围的跳转是饱和，不会回绕；到达该上限后时间不再前进。
 - **Linux 上 `steady_clock` 在系统挂起期间停走**，所以"30 秒"不含机器睡眠的那段时间。这是继承行为，写在这里而不是藏起来。
 
 ## 项目结构
@@ -271,17 +273,20 @@ Time/
 │   ├── time_lib.h           # Time_Legacy：v1 具名时钟 API
 │   └── time.cpp             # Time_Legacy 实现
 ├── tests/
-│   ├── engine_test.cpp      # 482 条断言：引擎
+│   ├── engine_test.cpp      # 494 条断言：引擎
 │   ├── good_test.cpp        # 12 条断言：旧 API 正常路径
 │   └── bad_test.cpp         # 18 条断言：旧 API 异常路径
 ├── bench/
 │   └── bench_engine.cpp     # 上面那张数字表
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── bug_report.md
 │   └── workflows/
 │       └── ci.yml
 ├── CMakeLists.txt
 ├── CHANGELOG.md
 ├── LICENSE
+├── CONTRIBUTING.md
 ├── README.md
 └── README.zh-CN.md
 ```
@@ -296,6 +301,12 @@ cmake --build build
 ./build/good_test       # 旧 API：正常路径
 ./build/bad_test        # 旧 API：异常路径
 ./build/bench_engine    # 上面那张表
+```
+
+或者用 CTest 一次跑完三套（不需要记路径）：
+
+```bash
+ctest --test-dir build --output-on-failure
 ```
 
 只想要库、跳过测试与基准：
@@ -318,8 +329,19 @@ cmake -S . -B build -DBUILD_TESTS=OFF
 - `v1.4.1` —— **已发布**：头文件改名 `time_lib.h`（旧名遮蔽了 C 标准库的 `time.h`），CI 上线。
 - `v1.4.2` —— **已发布**：所有控制台文案与 `help()` 改为英文；API 无变化。
 - `v2.0.0` —— **已发布**：`TimeEngine`、虚拟/真实时间、索引式时间轮、百万级定时器、回退。
+- `v2.0.1` —— **已发布**：虚拟跳转后的实钟基线、超大跳转饱和替代有符号溢出、注册 CTest、文档与代码对齐。
 - `v2.1.0` —— 计划：周期定时器的追赶策略（跳过 / 合并 / 全补），以及带漂移补偿的 `sleep_until` 和明确的挂起期语义。现有轮询 API 保持不变，这两项是叠加而非替换。
 - 设计上不做：tzdata、日历运算、以及拦截已有调用点。
+
+## 参与贡献
+
+欢迎提 issue 和 pull request——**能复现的例子比描述更有用**。
+
+- **在范围内**：正确性缺陷、定时器路径的性能改进（须附改前改后数据）、文档修正。
+- **不在范围内**：时区、日历运算、亚毫秒精度、多线程、回调、以及拦截已有的 `chrono` 调用点。这些是刻意划定的边界，不是遗漏。
+- **提 PR 前请先跑**：`cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure`。CI 在 GCC 14 与 Clang 18 上跑，两边都必须绿。
+
+完整规则（commit message 格式、性能声明需要什么、时序相关缺陷怎么报）见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 开源协议
 

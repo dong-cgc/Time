@@ -4,9 +4,8 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![Version](https://img.shields.io/badge/version-v2.0.0-orange)](https://github.com/dong-cgc/Time/releases)
+[![Version](https://img.shields.io/badge/version-v2.0.1-orange)](https://github.com/dong-cgc/Time/releases)
 [![Header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](src/time_engine.h)
-[![Big-version-number](https://img.shields.io/badge/big--version--number-2-blue)](https://github.com/dong-cgc/Time/releases/tag/)
 [![CI](https://github.com/dong-cgc/Time/actions/workflows/ci.yml/badge.svg)](https://github.com/dong-cgc/Time/actions/workflows/ci.yml)
 
 A header-only, dependency-free C++20 library with two jobs most C++ code does badly:
@@ -46,7 +45,8 @@ Not a fit: making already-hardcoded `std::chrono::now()` / `::time()` calls inje
 
 | Version | Status |
 | --- | --- |
-| `v2.0.0` (current) | **`TimeEngine`**, header-only: instance clock, virtual time, indexed timing wheel |
+| `v2.0.1` (current) | Hardening: no API change — real-clock baseline fix, saturating jumps, 12 more assertions |
+| `v2.0.0` | **`TimeEngine`**, header-only: instance clock, virtual time, indexed timing wheel |
 | `v1.4.2` | Last release of the v1 line: English-only console output, API unchanged |
 | `v1.4.1` | Patch: header renamed to `time_lib.h`, CI live |
 | `v1.4.0` | First stable release, legacy API frozen |
@@ -245,7 +245,7 @@ Clocks and timers live in separate namespaces, so a clock and a timer may share 
 | `timerElapsedSeconds()` on a missing timer | Prints a warning and returns `-1.0`. |
 | `timerReached(name, negativeThreshold)` | Returns `false` without a warning. |
 | `timerReached()` on a missing timer | Prints a warning and returns `false`. |
-| `sleepSeconds(negative)` | Prints a warning and does not sleep. |
+| `sleepSeconds(negative)`, `NaN` or infinite | Prints a warning and does not sleep. |
 | Repeated `startTimer()` on a running timer | Prints an "already running" warning. |
 | Repeated `stopTimer()` on a stopped timer | Prints a "not running" warning. |
 
@@ -259,6 +259,8 @@ Use `clockExists()` / `timerExists()` to tell "object missing" apart from a legi
 - **1 ms is the floor.** `schedule(500us)` rounds up to 1 ms. There is no sub-millisecond mode.
 - **No callbacks, no threads.** You call `advance` and `collect_due`. A background driver is ten lines you write around it.
 - **No timezones, no calendar.** No tzdata, no DST rules, no month arithmetic; use `date.h` or C++20 `tzdb`.
+- **Catch-up cost is linear in missed ticks.** A 1 ms periodic timer jumped a full day queues 86.4 million notices (~690 MB); over the wheel's 49.7-day span that is 3.4 GB, and the allocation throws. Jumping days with a millisecond heartbeat is not what this is for. A catch-up policy (skip / coalesce / fire-all) is v2.1.0 work.
+- **Long delays are clamped, not rejected.** `schedule(60d)` fires at the 49.7-day ceiling. Jumps past the 64-bit nanosecond range saturate instead of wrapping, and time stops moving at that ceiling.
 - **`steady_clock` stops during system suspend** on Linux, so "30 seconds" excludes the time the machine slept. Inherited behaviour, stated here instead of hidden.
 
 ## Project Structure
@@ -271,17 +273,20 @@ Time/
 │   ├── time_lib.h           # Time_Legacy: the v1 named-clock API
 │   └── time.cpp             # Time_Legacy implementation
 ├── tests/
-│   ├── engine_test.cpp      # 482 assertions: engine
+│   ├── engine_test.cpp      # 494 assertions: engine
 │   ├── good_test.cpp        # 12 assertions: legacy, normal paths
 │   └── bad_test.cpp         # 18 assertions: legacy, abuse paths
 ├── bench/
 │   └── bench_engine.cpp     # the numbers quoted above
 ├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── bug_report.md
 │   └── workflows/
 │       └── ci.yml
 ├── CMakeLists.txt
 ├── CHANGELOG.md
 ├── LICENSE
+├── CONTRIBUTING.md
 ├── README.md
 └── README.zh-CN.md
 ```
@@ -296,6 +301,12 @@ cmake --build build
 ./build/good_test       # legacy: normal paths
 ./build/bad_test        # legacy: abuse paths
 ./build/bench_engine    # the table above
+```
+
+Or run all three suites through CTest, which needs no path:
+
+```bash
+ctest --test-dir build --output-on-failure
 ```
 
 To skip the tests and benchmarks and build only the libraries:
@@ -318,8 +329,19 @@ All suites are assertion-based: each case prints `[ OK ]` or `[FAIL]`, and the p
 - `v1.4.1` — **shipped**: header renamed to `time_lib.h` (the old name shadowed the C standard `time.h`), CI live.
 - `v1.4.2` — **shipped**: every console message and `help()` rewritten in English; no API change.
 - `v2.0.0` — **shipped**: `TimeEngine`, virtual/real time, indexed timing wheel, 1M timers, rewind.
+- `v2.0.1` — **shipped**: real-clock baseline after a virtual jump, saturating jumps instead of signed overflow, CTest registration, docs catch-up with the code.
 - `v2.1.0` — planned: a catch-up policy for periodic timers (skip / coalesce / fire-all), and `sleep_until` with drift compensation and documented suspend semantics. The existing polling API stays as-is; both are additions, not replacements.
 - Out of scope by design: tzdata, calendar arithmetic, and interception of existing call sites.
+
+## Contributing
+
+Bug reports and pull requests are welcome — a reproducer is more useful than a description.
+
+- **In scope:** correctness bugs, timer-path performance with before/after numbers, and documentation fixes.
+- **Out of scope:** timezones, calendar arithmetic, sub-millisecond resolution, threading, callbacks, and interception of existing `chrono` call sites. These are boundaries, not gaps.
+- **Before you open a PR:** `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure`. CI runs GCC 14 and Clang 18; both must be green.
+
+The full rules — commit message format, what a performance claim needs, how to report a timing-dependent bug — are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

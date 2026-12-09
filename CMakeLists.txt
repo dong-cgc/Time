@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 
-# Version stays at 2.0.0-dev on the v2-dev branch; the project(VERSION) field
-# has no dev suffix, so keep the release tag for when it merges into main.
-project(Time VERSION 2.0.0 LANGUAGES CXX)
+# Version follows the release tag: 2.0.1 is the documentation and hardening
+# release on top of 2.0.0, with no API change.
+project(Time VERSION 2.0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,4 +36,11 @@ if(BUILD_TESTS)
     # Numbers quoted in the README come from this program, not from a guess.
     add_executable(bench_engine bench/bench_engine.cpp)
     target_link_libraries(bench_engine PRIVATE time_engine)
+
+    # Register with CTest so `ctest --test-dir build` runs all three suites
+    # without hardcoding a path or a generator.
+    enable_testing()
+    add_test(NAME good_suite COMMAND good_test)
+    add_test(NAME bad_suite COMMAND bad_test)
+    add_test(NAME engine_suite COMMAND engine_test)
 endif()

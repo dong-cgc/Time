@@ -35,6 +35,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -113,14 +114,19 @@ public:
     {
         clear();
         m_virtual = true;
-        m_tick = ticks_from(start);
+        const std::uint64_t t = ticks_from(start);
+        m_tick = t < kMaxNsTicks ? t : kMaxNsTicks;
     }
 
-    // Switch back to the machine's steady clock.
+    // Switch back to the machine's steady clock. The tick cursor is reset as
+    // well: it may still hold the far-future value of a virtual jump, and a
+    // cursor ahead of the machine clock would swallow every real timer.
     void set_real() noexcept
     {
         clear();
         m_virtual = false;
+        m_tick = 0;
+        m_baseline_set = false;
     }
 
     TimePoint now() const noexcept { return TimePoint{ns_from(tick_now())}; }
@@ -136,7 +142,11 @@ public:
             return Nanos::zero();
         }
         const std::uint64_t from = m_tick;
-        drive_to(m_tick + ticks_from(by));
+        const std::uint64_t want = ticks_from(by);
+        // Saturate at the largest tick whose nanosecond value still fits in the
+        // 64-bit rep: wrapping here used to turn a huge jump into negative time.
+        const std::uint64_t room = kMaxNsTicks > from ? kMaxNsTicks - from : 0;
+        drive_to(from + (want < room ? want : room));
         return ns_from(m_tick - from);
     }
 
@@ -169,7 +179,8 @@ public:
         if (!m_virtual) {
             return false;
         }
-        const std::uint64_t target = ticks_from(when - TimePoint{});
+        const std::uint64_t requested = ticks_from(when - TimePoint{});
+        const std::uint64_t target = requested < kMaxNsTicks ? requested : kMaxNsTicks;
         if (target > m_tick) {
             // Walking the wheel forward is the only correct way to skip time: a
             // jump has to distill and fire exactly the buckets it crosses, or
@@ -372,6 +383,12 @@ private:
     static constexpr std::uint64_t kNoneTick = ~std::uint64_t{0};
     static constexpr std::uint8_t kUnseated = 0xFF;
 
+    // Largest tick whose nanosecond value still fits a signed 64-bit rep
+    // (~292 years). Jumps beyond this are clamped, never wrapped.
+    static constexpr std::uint64_t kMaxNsTicks =
+        static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max() /
+                                   static_cast<std::int64_t>(kTickNs));
+
     // ---- tick plumbing ---------------------------------------------------
 
     static std::uint64_t ticks_from(Nanos n) noexcept
@@ -380,13 +397,19 @@ private:
             return 0;
         }
         // Round up: a 500 us delay becomes 1 tick instead of firing early.
-        return static_cast<std::uint64_t>((n.count() + static_cast<std::int64_t>(kTickNs) - 1) /
-                                          static_cast<std::int64_t>(kTickNs));
+        // The division is split so `count() + kTickNs - 1` cannot overflow for
+        // a delay near the top of the int64 range (that was signed-overflow UB).
+        const std::uint64_t raw = static_cast<std::uint64_t>(n.count());
+        const std::uint64_t whole = raw / kTickNs;
+        return whole + (raw % kTickNs != 0 ? 1 : 0);
     }
 
     static Nanos ns_from(std::uint64_t ticks) noexcept
     {
-        return Nanos{static_cast<std::int64_t>(ticks) * static_cast<std::int64_t>(kTickNs)};
+        // Every caller is already clamped to kMaxNsTicks, but saturating here
+        // keeps the arithmetic above the limit defined instead of UB.
+        const std::uint64_t safe = ticks < kMaxNsTicks ? ticks : kMaxNsTicks;
+        return Nanos{static_cast<std::int64_t>(safe) * static_cast<std::int64_t>(kTickNs)};
     }
 
     std::uint64_t tick_now() const noexcept
@@ -537,7 +560,12 @@ private:
                 slot.deadline += slot.interval;
             } while (slot.deadline <= now_tick && ++guard < 1000000u);
             if (slot.deadline <= now_tick) {
-                return;  // pathological interval; collect will retry
+                // A periodic timer whose interval the catch-up guard could not
+                // outrun: leave it announced and unseated. Reporting a stale
+                // level here would make a later unlink corrupt a bucket it is
+                // no longer part of.
+                slot.level = kUnseated;
+                return;
             }
         }
         const std::uint64_t delay = slot.deadline - now_tick;
@@ -567,12 +595,12 @@ private:
         }
 
         Slot& slot = m_slots[index];
-        if (!m_virtual && m_tick == 0) {
-            // A fresh engine has no tick baseline for the machine clock; align it
-            // once so bucket arithmetic starts from now, not from epoch zero.
+        if (!m_virtual && !m_baseline_set) {
+            // The first real-mode timer anchors the wheel to the machine clock:
+            // bucket arithmetic starts from now, not from the epoch, and the
+            // baseline is re-anchored whenever set_real() restarts the engine.
             m_tick = tick_now();
-            for (std::size_t l = 0; l < kLevels; ++l) {
-                }
+            m_baseline_set = true;
         }
         const std::uint64_t now_tick = tick_now();
         std::uint64_t ticks = ticks_from(delay);
@@ -741,6 +769,7 @@ private:
     }
 
     bool m_virtual{false};
+    bool m_baseline_set{false};
     std::uint64_t m_tick{0};
     std::vector<Slot> m_slots;
     std::vector<std::uint32_t> m_free;

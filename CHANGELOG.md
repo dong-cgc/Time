@@ -9,6 +9,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > All versions before it (`v1.0.0` – `v1.3.3`) are development / iteration releases.
 > Starting from v1.4.0, all public APIs are frozen and considered stable.
 
+## [v2.0.1] - 2026-12-09
+
+Hardening release on top of v2.0.0: no API change, no behaviour change beyond
+the fixes below, and every existing call keeps working.
+
+### Fixed
+- `set_real()` after any virtual time left the tick cursor at the abandoned
+  virtual position, so real-clock timers were silently swallowed until the
+  machine clock caught up (one day of virtual time meant one day of dead timers
+  with no error and no output). `set_real()` now resets the cursor and re-anchors
+  on the next real timer; covered by a regression test.
+- Rounding a delay up to ticks added `kTickNs - 1` before dividing, which is
+  signed-overflow UB for a delay near `INT64_MAX`; the resulting nanosecond value
+  then wrapped `now()` to negative time. The rounding is now overflow-free and
+  jumps saturate at the 64-bit nanosecond ceiling instead of wrapping.
+- A periodic timer the catch-up guard could not outrun was left live but
+  unlinked while still reporting a stale wheel level, so a later cancel could
+  unlink it from a bucket it was no longer part of. It is now marked unseated.
+- `Time_Legacy::sleepSeconds()` accepted `NaN` and `+inf` (`sec < 0` is false for
+  both) and passed them to `sleep_for`; both are rejected with a warning now.
+- `Time_Legacy`: removed the unused `m_timerSystemReady` member and renamed the
+  generic `TIME_H` include guard, which another header could collide with.
+
+### Added
+- 12 assertions for the three engine fixes: the real clock after a virtual jump,
+  a saturating `advance(Nanos::max())`, and a delay clamped at the wheel ceiling
+  (494 total in `engine_test`).
+- CTest registration for all three suites, so `ctest --test-dir build
+  --output-on-failure` runs them without a hardcoded path.
+- `CONTRIBUTING.md`, a contribution section in both READMEs, and a bug-report
+  issue template.
+
+### Changed
+- `README.md` / `README.zh-CN.md`: v2.0.1 status row, CTest instructions, and two
+  limits now stated instead of implied — the notice cost of catching up a fast
+  periodic timer, and clamping/saturation for oversized delays and jumps.
+
 ## [v2.0.0] - 2026-12-08
 
 ### Added

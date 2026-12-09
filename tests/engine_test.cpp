@@ -412,6 +412,65 @@ void test_clock_switch_restarts_the_engine()
     check(!engine.is_virtual(), "engine reports real mode");
 }
 
+// Regression: a virtual jump used to leave the tick cursor in the future, so a
+// later set_real() swallowed every real timer until the machine clock caught up
+// with the abandoned virtual time.
+void test_real_clock_after_virtual_jump()
+{
+    TimeEngine engine;
+    engine.set_virtual();
+    engine.advance(1h);                     // cursor now far ahead of steady_clock
+    engine.set_real();
+
+    const auto h = engine.schedule(10ms);
+    check(engine.pending(h), "real timer registers after leaving virtual time");
+    check(engine.time_until(h) == std::optional<Nanos>(10ms),
+          "deadline counts from now, not from the abandoned cursor");
+
+    TimerHandle buf[1];
+    const auto deadline = std::chrono::steady_clock::now() + 300ms;
+    while (engine.collect_due(buf, 1) == 0 && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(1ms);
+    }
+    check(!engine.pending(h), "real timer fires after a virtual jump");
+}
+
+// Regression: rounding a delay up to ticks used `count + kTickNs - 1`, which is
+// signed-overflow UB near INT64_MAX, and the resulting ns value wrapped negative.
+void test_huge_jump_saturates()
+{
+    TimeEngine engine;
+    engine.set_virtual();
+
+    const auto moved = engine.advance(Nanos::max());
+    check(moved.count() > 0, "an enormous jump moves time forward");
+    check(engine.nanos_now().count() > 0, "the clock does not wrap to negative time");
+    check(engine.advance(1s).count() == 0, "time is pinned at the ceiling, not wrapped");
+    check(engine.rewind(1s) == Nanos(1s), "rewind still works from the ceiling");
+
+    const auto h = engine.schedule(1s);
+    engine.advance(2s);
+    check(engine.collect_due().size() == 1, "timers still work after saturation");
+    check(!engine.pending(h), "one-shot dies normally after saturation");
+}
+
+// A delay past the wheel ceiling is clamped to max_delay(); it must be reported
+// as the clamped value rather than silently wrapping into the past.
+void test_delay_beyond_ceiling_is_clamped()
+{
+    TimeEngine engine;
+    engine.set_virtual();
+
+    const auto h = engine.schedule(Nanos::max());
+    check(engine.time_until(h) == std::optional<Nanos>(engine.max_delay()),
+          "60-day request is reported as the 49.7-day ceiling");
+
+    engine.advance(engine.max_delay() - 1ms);
+    check(engine.collect_due().empty(), "nothing fires one tick early");
+    engine.advance(1ms);
+    check(engine.collect_due().size() == 1, "clamped timer fires at the ceiling");
+}
+
 void test_clear()
 {
     TimeEngine engine;
@@ -448,6 +507,9 @@ int main()
     test_hundred_thousand();
     test_clock_switch_restarts_the_engine();
     test_clear();
+    test_real_clock_after_virtual_jump();
+    test_huge_jump_saturates();
+    test_delay_beyond_ceiling_is_clamped();
 
     std::cout << "==== Result: " << (gTotal - gFailed) << "/" << gTotal << " passed ====\n";
     if (gFailed != 0) {
